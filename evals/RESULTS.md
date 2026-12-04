@@ -46,3 +46,16 @@ Total: 8/15 runs passed.
 | secret-pos | secret | pos | plugin | 1/1 | no |
 
 Total: 9/9 runs passed.
+
+### M1 plugin, jobs 2/4/6 (1 run, before M2) (2026-12-04 14:56)
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| job2-neg | 2 | neg | plugin | 1/1 | no |
+| job2-pos | 2 | pos | plugin | 0/1 | no |
+| job4-neg | 4 | neg | plugin | 1/1 | no |
+| job4-pos | 4 | pos | plugin | 1/1 | no |
+| job6-neg | 6 | neg | plugin | 1/1 | no |
+| job6-pos | 6 | pos | plugin | 0/1 | no |
+
+Total: 4/6 runs passed.
