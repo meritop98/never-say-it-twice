@@ -8,6 +8,10 @@
     nsit-ext checks add ENTRY_ID --run "COMMAND" [--paths GLOBS] [--timeout SECONDS]
     nsit-ext checks list | run [--trust] | approve ID | revoke ID | remove ID
 
+  replay (does a kept rule change what Claude does? runs 2 x RUNS headless model sessions, only when asked):
+    nsit-ext replay ENTRY_ID --task "..." [--runs 2] [--expect REGEX] [--forbid REGEX] [--keep] [--json]
+    nsit-ext replay --claude-md-line REGEX --task "..." [...]
+
 Exit codes: 0 done, 1 a check failed, 3 refused (secret, bad input, extension off), 4 store error.
 """
 import argparse
@@ -91,6 +95,26 @@ def cmd_checks(a, root):
     raise ValueError("unknown action %s" % a.action)
 
 
+def cmd_replay(a, root):
+    from . import replay
+    need(root, "replay")
+    n = 2 * max(1, min(a.runs, 5))
+    if not a.json:
+        out("Replaying in throwaway copies: %d headless Claude sessions (observe-only), this takes a minute or two..." % n)
+        sys.stdout.flush()
+    try:
+        r = replay.replay(root, a.entry, task=a.task, runs=a.runs, expect=a.expect, forbid=a.forbid,
+                          claude_md_line=a.claude_md_line, timeout=a.timeout, keep=a.keep, cfg=load(root))
+    except replay.ReplayError as e:
+        raise ExtError(str(e))
+    if a.json:
+        import json
+        out(json.dumps(r, indent=1))
+    else:
+        out(replay.format_report(r))
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="nsit-ext", description="Optional extensions to never-say-it-twice.")
     sub = p.add_subparsers(dest="cmd")
@@ -106,6 +130,16 @@ def build_parser():
     c.add_argument("--paths")
     c.add_argument("--timeout", type=int)
     c.add_argument("--trust", action="store_true", help="run: also run unapproved commands (for CI you control)")
+    r = sub.add_parser("replay", help="counterfactual replay: does a kept rule change what Claude does?")
+    r.add_argument("entry", nargs="?")
+    r.add_argument("--task", required=True)
+    r.add_argument("--runs", type=int, default=2)
+    r.add_argument("--expect")
+    r.add_argument("--forbid")
+    r.add_argument("--claude-md-line", dest="claude_md_line")
+    r.add_argument("--timeout", type=int, default=300)
+    r.add_argument("--keep", action="store_true", help="keep the copies for inspection")
+    r.add_argument("--json", action="store_true")
     return p
 
 
@@ -123,6 +157,8 @@ def main(argv=None):
             return cmd_enable(a, root, on=a.cmd == "enable")
         if a.cmd == "checks":
             return cmd_checks(a, root)
+        if a.cmd == "replay":
+            return cmd_replay(a, root)
         p.print_help()
         return 0
     except redact.SecretError as e:

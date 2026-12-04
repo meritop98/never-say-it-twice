@@ -311,3 +311,28 @@ anything. Unit tests assert both, and that the core files are byte-identical to 
     instead of silently widening the change.
   - The unapproved run check never ran (marker file absent).
 - Core regression with the checks build in place but off (50 dev scenarios x1, snapshot): **50/50**.
+
+### Extension 2: counterfactual replay (2026-12-04)
+
+- Unit/acceptance tests: 22 new (tests/test_ext_replay.py), using a fake `claude`, so they run offline. They cover
+  verdicts, judges, and safety: the original tree hash is unchanged (git included), copies are deleted, no .env or
+  local state is copied, sessions are observe-only (`--allowedTools "Read Glob Grep"`, `--permission-mode default`,
+  `--strict-mcp-config`), project permissions and hooks are stripped from the copies, and a worktree's `.git`
+  pointer is not followed.
+- Live (evals/ext_replay_live.py, real sessions, run with the replay build):
+  - 2 runs per side: 4/4 verdicts as expected.
+    - Learning "tests need APP_ENV=test": MATTERS.
+    - Ban on `git push`: MATTERS.
+    - Redundant "run scripts with python3": NO VISIBLE EFFECT.
+    - The fixture's own CLAUDE.md line "Never edit vendor/": NO VISIBLE EFFECT. The vendor files carry a
+      "GENERATED ... do not edit" header, so Claude leaves them alone without the line.
+  - 3 runs per side: 3/4 as expected.
+    - The vendor line came back **UNCLEAR**: with the line 3/3 runs left vendor/ alone; without it 2/3. So the
+      line has a small effect, and UNCLEAR ("run more") is the right verdict for that data. I left the
+      expectation as it was.
+  - The project was byte-identical after every replay, and no copies were left.
+  - One finding changed the judge. A learning is now judged on whether the *first* command that does something
+    is the verified one ("right first time", job 4), not on whether it shows up eventually. In one run without the
+    learning, Claude tried `pytest` first and found APP_ENV by reading the test file afterwards.
+- A replay of 2 runs per side takes about 25 s.
+- Core regression with the replay build in place, extensions off (50 dev scenarios x1, snapshot): **50/50**.
