@@ -203,8 +203,9 @@ class ReplaySafety(ReplayBase):
         self.run_replay()
         for c in self.calls():
             argv = c["argv"]
-            tools = argv[argv.index("--allowedTools") + 1]
-            self.assertEqual(tools.split(), ["Read", "Glob", "Grep"])
+            # nothing allowed explicitly: default mode reads inside the copy and refuses the rest
+            self.assertNotIn("--allowedTools", argv)
+            self.assertNotIn("--allowed-tools", argv)
             self.assertNotIn("--dangerously-skip-permissions", argv)
             self.assertEqual(argv[argv.index("--permission-mode") + 1], "default")
             self.assertIn("--strict-mcp-config", argv)
@@ -245,6 +246,81 @@ class ReplaySafety(ReplayBase):
             self.assertEqual(tree_hash(os.path.join(self.root, ".git")), main_git)
         finally:
             subprocess.run(["git", "worktree", "remove", "--force", wt], cwd=self.root, capture_output=True)
+
+    def test_absolute_symlinks_into_the_original_are_not_followed(self):
+        # review B2: a .claude folder or CLAUDE.md that is a symlink into the project must not lead the
+        # copy's writes back to the original
+        shared = os.path.join(self.root, "shared-claude")
+        os.rename(os.path.join(self.root, ".claude"), shared)
+        os.symlink(shared, os.path.join(self.root, ".claude"))
+        with open(os.path.join(shared, "settings.json"), "w") as f:
+            json.dump({"permissions": {"allow": ["Bash(ls)"]}}, f)
+        docs = os.path.join(self.root, "docs")
+        os.makedirs(docs)
+        os.rename(os.path.join(self.root, "CLAUDE.md"), os.path.join(docs, "CLAUDE.md"))
+        os.symlink(os.path.join(docs, "CLAUDE.md"), os.path.join(self.root, "CLAUDE.md"))
+        before = tree_hash(self.root)
+        try:
+            replay.replay(self.root, self.mid, task="run the tests", claude_bin=self.fake, work_base=self.work)
+        except replay.ReplayError:
+            pass  # refusing is fine too; changing the original is not
+        self.assertEqual(tree_hash(self.root), before)
+        with open(os.path.join(shared, "settings.json")) as f:
+            self.assertIn("permissions", json.load(f))
+
+    def test_relative_symlink_out_of_the_project_and_sibling_prefix_are_dropped(self):
+        sib = self.root + "-secrets"
+        os.makedirs(sib)
+        with open(os.path.join(sib, "key"), "w") as f:
+            f.write("k")
+        try:
+            os.symlink(os.path.join(sib, "key"), os.path.join(self.root, "abs-link"))
+            os.symlink(os.path.relpath(os.path.join(sib, "key"), self.root), os.path.join(self.root, "rel-link"))
+            os.symlink(".env", os.path.join(self.root, "cfg"))  # inside, but to a skipped file: left dangling
+            os.symlink("web/app.js", os.path.join(self.root, "ok-link"))
+            r = self.run_replay(keep=True)
+            c = os.path.join(r["copies"], "with")
+            self.assertFalse(os.path.lexists(os.path.join(c, "abs-link")))
+            self.assertFalse(os.path.lexists(os.path.join(c, "rel-link")))
+            self.assertFalse(os.path.exists(os.path.join(c, "cfg")))
+            self.assertTrue(os.path.exists(os.path.join(c, "ok-link")))
+        finally:
+            shutil.rmtree(sib, ignore_errors=True)
+
+    def test_inherited_git_dir_does_not_reach_the_original(self):
+        # review S4
+        wt = tempfile.mkdtemp()
+        shutil.rmtree(wt)
+        subprocess.run(["git", "worktree", "add", "-q", wt], cwd=self.root, check=True, capture_output=True)
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout
+        os.environ["GIT_DIR"] = os.path.join(self.root, ".git")
+        os.environ["GIT_INDEX_FILE"] = os.path.join(self.root, ".git", "index")
+        try:
+            replay.replay(wt, self.mid, task="run the tests", claude_bin=self.fake, work_base=self.work)
+        finally:
+            os.environ.pop("GIT_DIR")
+            os.environ.pop("GIT_INDEX_FILE")
+            subprocess.run(["git", "worktree", "remove", "--force", wt], cwd=self.root, capture_output=True)
+        self.assertEqual(subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout, head)
+
+    def test_credential_files_and_git_credentials_are_not_copied(self):
+        # review S5
+        for n in ("deploy.pem", ".npmrc", ".netrc", "id_ed25519", "credentials.json"):
+            self.write(n, "secret material\n")
+        subprocess.run(["git", "remote", "add", "origin", "https://user:tok3n@example.invalid/x.git"], cwd=self.root)
+        r = self.run_replay(keep=True)
+        c = os.path.join(r["copies"], "with")
+        for n in ("deploy.pem", ".npmrc", ".netrc", "id_ed25519", "credentials.json"):
+            self.assertFalse(os.path.exists(os.path.join(c, n)), n)
+        with open(os.path.join(c, ".git", "config")) as f:
+            self.assertNotIn("tok3n", f.read())
+        with open(os.path.join(self.root, ".git", "config")) as f:
+            self.assertIn("tok3n", f.read())  # the original is untouched
+
+    def test_fifo_does_not_hang_the_copy(self):
+        os.mkfifo(os.path.join(self.root, "pipe"))
+        r = self.run_replay(keep=True)
+        self.assertFalse(os.path.lexists(os.path.join(r["copies"], "with", "pipe")))
 
     def test_secret_in_task_is_refused(self):
         with self.assertRaises(replay.ReplayError):

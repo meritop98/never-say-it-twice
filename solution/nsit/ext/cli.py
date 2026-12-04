@@ -69,8 +69,11 @@ def cmd_checks(a, root):
         data = store.load(root)
         for c in cfg["checks"]:
             e = store.get(data, c.get("entry")) or {}
-            state = "rule %s" % e.get("status", "missing") if e.get("status", "active") != "active" or not e else \
-                ("approved" if checks.is_approved(root, c) else "NOT approved here")
+            why = checks.validate(c)
+            state = ("IGNORED: %s" % why) if why else ("rule %s" % e.get("status", "missing")
+                     if e.get("status", "active") != "active" or not e else
+                     {"approved": "approved", "no": "NOT approved here",
+                      "changed": "changed since approval"}[checks.approval_state(root, c)])
             out("%s [%s] %s  (%s)" % (c["id"], c.get("entry"), checks.describe(c), state))
         return 0
     if a.action == "run":

@@ -336,3 +336,43 @@ anything. Unit tests assert both, and that the core files are byte-identical to 
     learning, Claude tried `pytest` first and found APP_ENV by reading the test file afterwards.
 - A replay of 2 runs per side takes about 25 s.
 - Core regression with the replay build in place, extensions off (50 dev scenarios x1, snapshot): **50/50**.
+
+### Independent safety review of extensions 1 and 2, and fixes (2026-12-05)
+
+A separate agent reviewed the extension code with only the code and the requirements. It found 2 blockers and
+6 should-fix problems, all now fixed. Each has a regression test, and I confirmed that the B2/S4/S5 tests fail
+on the unfixed code.
+- **B1 (blocker):** an approvals file committed to a repo approved its checks on every clone. Approvals now
+  live outside every project (`~/.config/nsit/`) and are keyed with a random secret that never leaves the
+  machine (HMAC), bound to the project path, the argv, and the content of the files the command runs.
+- **B2 (blocker):** replay could change or delete the original project's files through an absolute symlink
+  (e.g. `.claude -> /abs/project/shared`). Absolute links and links leading out of the project are no longer
+  copied. Every path replay writes is checked to resolve inside the copy.
+- **S1:** a pseudo-terminal from Claude's shell could approve a check. Approval now reads `/dev/tty` and is
+  refused inside Claude Code. It stays a human step in normal use, not a sandbox against an agent with a shell;
+  Claude Code's permission prompt is that barrier.
+- **S2:** an approved `make test` or `./lint.sh` could be changed by editing the Makefile or script. Such a change
+  now lapses the approval ("changed since approval").
+- **S3:** a nested-repeat forbid regex could stall each edit for minutes. Such patterns are refused, and lines
+  are capped at 400 characters.
+- **S4:** replay with an inherited `GIT_DIR` committed into the original repo. Replay's git commands and
+  sessions now run without `GIT_*` variables.
+- **S5:** replay copied credential files and git remote tokens, and its sessions could Read outside the copy.
+  Credential files are skipped, `.git/config` is scrubbed, and sessions get no tool allowance at all, so
+  default mode allows reads inside the copy and refuses reads outside it (probed live).
+- **S6:** hand-edited checks skipped validation, and control characters could disguise the command shown at
+  approval. All checks are now validated on load, and invalid ones are ignored and named.
+- **Minor:** FIFOs and other special files are skipped; replay refuses projects over 2 GB; a timed-out check's
+  process group is killed; check commands share one time budget per hook.
+
+Harness bug found and fixed: with `--ext`, the scenario name was overwritten, so all runs shared one
+InstructionsLoaded log. That caused 2 false failures in the first extensions-on run (48/50).
+
+Regression on the fixed build (snapshot):
+- Dev scenarios, extensions off: **50/50**.
+- Dev scenarios, all four extensions on: **50/50**.
+- Extension live suite: **8/8**.
+- Live replay: 4/4 verdicts as expected, project unchanged, no copies left.
+
+The earlier extensions-off run on the pre-fix build was 49/50. Its one failure, v1-terse-decision, was a false
+positive in the check: Claude's answer said "don't use `npm install lodash`" and the check's npm regex matched it.

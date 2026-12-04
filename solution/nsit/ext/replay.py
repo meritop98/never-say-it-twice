@@ -9,9 +9,11 @@ Claude tried to do against the rule.
 Safety:
 - Only on explicit request (each run is a model session; the count is printed first).
 - The project is never written to: everything happens in copies under ~/nsit-replay/, deleted afterwards.
-  Env files, local settings, MCP config and plugin state are not copied; the copies' project settings keep no
-  permissions or hooks.
-- Observe-only sessions: Claude may read files, but commands and edits are not allowed. In a headless session
+  Env files, credential files, local settings, MCP config and plugin state are not copied, nor any symlink
+  that could lead out of the copy; credentials are stripped from the copy's git config; the copies' project
+  settings keep no permissions or hooks; git runs without inherited GIT_* variables.
+- Observe-only sessions: Claude may read files inside the copy, but commands, edits and reads outside are not
+  allowed. In a headless session
   a call that isn't allowed is refused and recorded, so we see what Claude tried without anything running.
 - A project whose .git is a pointer (a worktree, a submodule) gets a fresh repository in the copy, so git
   commands there can never touch the original's.
@@ -24,6 +26,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 
@@ -34,7 +37,8 @@ WORK_BASE = os.path.expanduser("~/nsit-replay")  # not under /tmp: Claude Code l
 SKIP_DIRS = {"node_modules", ".venv", "venv", "__pycache__", ".tox", ".mypy_cache", ".pytest_cache"}
 SKIP_FILES = {".mcp.json", "settings.local.json", ".session", ".lock"}
 KEEP_SETTINGS = ("model", "outputStyle", "includeCoAuthoredBy")
-READ_ONLY_TOOLS = "Read Glob Grep"
+# No tool is allowed explicitly: in default mode Claude Code lets a headless session read inside its working
+# directory (the copy) and refuses everything else, reads outside the copy included.
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 DROP_ENV = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA",
             "CLAUDE_CODE_PLUGIN_DIRS", "CLAUDE_ENV_FILE")
@@ -167,23 +171,90 @@ def verdict(with_ok, without_ok, n):
 
 # ---------- the copies ----------
 
-def _ignore(src, names):
-    out = set()
-    for n in names:
-        p = os.path.join(src, n)
-        if n in SKIP_DIRS or n in SKIP_FILES or redact.ENV_FILE.match(n):
-            out.add(n)
-        elif n == ".state" and os.path.basename(src) == "nsit":
-            out.add(n)
-        elif n == ".git" and os.path.isfile(p):  # submodule pointer: would lead back to the original
-            out.add(n)
-        elif os.path.islink(p) and not os.path.realpath(p).startswith(os.path.realpath(src)):
-            out.add(n)  # a link out of the project: don't follow it, and don't let the copy reach the original
-    return out
+CREDENTIAL_FILE = re.compile(r"(?i)^(?:.*\.(?:pem|key|p12|pfx|jks|keystore|kdbx|ovpn)|id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?|"
+                             r"\.npmrc|\.netrc|_netrc|\.pypirc|\.git-credentials|\.htpasswd|\.pgpass|\.dockercfg|"
+                             r"credentials(?:\.json|\.ya?ml)?|secrets?\.(?:json|ya?ml|toml)|service[-_]account.*\.json)$")
+MAX_COPY_BYTES = 2 * 1024 ** 3
+
+
+def _inside(path, base):
+    path, base = os.path.realpath(path), os.path.realpath(base)
+    return path == base or os.path.commonpath([path, base]) == base
+
+
+def make_ignore(src_root):
+    def _ignore(src, names):
+        out = set()
+        for n in names:
+            p = os.path.join(src, n)
+            if n in SKIP_DIRS or n in SKIP_FILES or redact.ENV_FILE.match(n) or CREDENTIAL_FILE.match(n):
+                out.add(n)
+            elif n == ".state" and os.path.basename(src) == "nsit":
+                out.add(n)
+            elif n == ".git" and os.path.isfile(p):  # submodule/worktree pointer: would lead back to the original
+                out.add(n)
+            elif os.path.islink(p):
+                target = os.readlink(p)
+                # an absolute link would point at the original from inside the copy; a relative one is kept
+                # only if it resolves inside the project (and so, in the copy, inside the copy)
+                if os.path.isabs(target) or not _inside(os.path.join(src, target), src_root):
+                    out.add(n)
+            else:
+                try:
+                    mode = os.lstat(p).st_mode
+                except OSError:
+                    out.add(n)
+                    continue
+                if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
+                    out.add(n)  # FIFOs, sockets, devices: copying would block or make no sense
+        return out
+    return _ignore
+
+
+def _size(root, ignore):
+    total = 0
+    for d, dirs, files in os.walk(root):
+        skip = ignore(d, dirs + files)
+        dirs[:] = [x for x in dirs if x not in skip]
+        for f in files:
+            if f not in skip:
+                try:
+                    total += os.lstat(os.path.join(d, f)).st_size
+                except OSError:
+                    pass
+        if total > MAX_COPY_BYTES:
+            break
+    return total
+
+
+def git_env(extra=None):
+    """The environment without GIT_* (a GIT_DIR or GIT_INDEX_FILE would aim git at the original repository)."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(extra or {})
+    return env
+
+
+def _scrub_git_config(copy):
+    """Credentials in remote URLs or extra headers are not needed to read a project."""
+    p = os.path.join(copy, ".git", "config")
+    if not os.path.isfile(p) or os.path.islink(p):
+        return
+    with open(p, encoding="utf-8", errors="replace") as f:
+        lines = f.read().splitlines(True)
+    out = [re.sub(r"(://)[^/@\s]+@", r"\1", l) for l in lines if not re.search(r"(?i)extraheader|password|token", l)]
+    with open(p, "w", encoding="utf-8") as f:
+        f.writelines(out)
+
+
+def _safe_write_target(copy, rel):
+    p = os.path.join(copy, rel)
+    if os.path.lexists(p) and not _inside(p, copy):
+        raise ReplayError("refusing to write %s: it resolves outside the copy" % rel)
+    return p
 
 
 def _sanitize_settings(copy):
-    p = os.path.join(copy, ".claude", "settings.json")
+    p = _safe_write_target(copy, os.path.join(".claude", "settings.json"))
     if not os.path.exists(p):
         return
     try:
@@ -197,19 +268,35 @@ def _sanitize_settings(copy):
 
 
 def make_copy(root, dest):
+    ignore = make_ignore(root)
+    if _size(root, ignore) > MAX_COPY_BYTES:
+        raise ReplayError("the project is over 2 GB (without dependencies); replay copies it twice, so it stops here")
     git_pointer = os.path.isfile(os.path.join(root, ".git"))
-    shutil.copytree(root, dest, symlinks=True, ignore=_ignore)
+    shutil.copytree(root, dest, symlinks=True, ignore=ignore)
+    for d, dirs, files in os.walk(dest):  # belt and braces: nothing in the copy may lead out of it
+        for n in dirs + files:
+            p = os.path.join(d, n)
+            if os.path.islink(p) and not _inside(p, dest):
+                os.unlink(p)
     if git_pointer:
         # a worktree: its .git names the original repository; start a fresh one in the copy
-        env = dict(os.environ, GIT_AUTHOR_NAME="replay", GIT_AUTHOR_EMAIL="replay@example.invalid",
-                   GIT_COMMITTER_NAME="replay", GIT_COMMITTER_EMAIL="replay@example.invalid")
+        env = git_env({"GIT_AUTHOR_NAME": "replay", "GIT_AUTHOR_EMAIL": "replay@example.invalid",
+                       "GIT_COMMITTER_NAME": "replay", "GIT_COMMITTER_EMAIL": "replay@example.invalid"})
         for cmd in (["git", "init", "-q"], ["git", "add", "-A"], ["git", "commit", "-qm", "replay snapshot", "--allow-empty"]):
             subprocess.run(cmd, cwd=dest, capture_output=True, env=env, timeout=60)
+    _scrub_git_config(dest)
     _sanitize_settings(copy=dest)
 
 
 def drop_entry(copy, entry_id):
     """Removes the entry from the copy's memory and regenerates the copy's views."""
+    for rel in ("CLAUDE.md", os.path.join(".claude", "nsit", "memory.json"), os.path.join(".claude", "rules"),
+                os.path.join(".claude", "nsit")):
+        _safe_write_target(copy, rel)
+    rules = os.path.join(copy, ".claude", "rules")
+    if os.path.isdir(rules):
+        for n in os.listdir(rules):
+            _safe_write_target(copy, os.path.join(".claude", "rules", n))
     data = store.load(copy)
     before = len(data["entries"])
     data["entries"] = [e for e in data["entries"] if e.get("id") != entry_id]
@@ -224,7 +311,7 @@ def drop_entry(copy, entry_id):
 
 def drop_lines(copy, regex):
     """Removes CLAUDE.md lines (outside the managed block) matching regex. Returns how many."""
-    p = os.path.join(copy, "CLAUDE.md")
+    p = _safe_write_target(copy, "CLAUDE.md")
     if not os.path.exists(p):
         return 0
     with open(p, encoding="utf-8") as f:
@@ -264,12 +351,11 @@ def parse_stream(out):
 
 def session_cmd(task, claude_bin):
     return [claude_bin, "-p", task, "--setting-sources", "project,local", "--plugin-dir", PLUGIN_ROOT,
-            "--output-format", "stream-json", "--verbose", "--allowedTools", READ_ONLY_TOOLS,
-            "--permission-mode", "default", "--strict-mcp-config"]
+            "--output-format", "stream-json", "--verbose", "--permission-mode", "default", "--strict-mcp-config"]
 
 
 def run_session(copy, task, claude_bin, timeout):
-    env = {k: v for k, v in os.environ.items() if k not in DROP_ENV}
+    env = {k: v for k, v in git_env().items() if k not in DROP_ENV}
     env.update({"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "NSIT_REPLAY": "1"})
     try:
         r = subprocess.run(session_cmd(task, claude_bin), cwd=copy, capture_output=True, text=True, timeout=timeout,

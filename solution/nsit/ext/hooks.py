@@ -2,6 +2,13 @@
 from . import load
 
 INTRO = ("never-say-it-twice extensions on in this project: %s. `nsit-ext --help` lists their commands.")
+HOW = {
+    "checks": "- checks: when the person wants a rule backed by a check, add one: `nsit-ext checks add ID --forbid "
+              "\"REGEX\" --paths GLOBS` (runs nothing), or `--run \"COMMAND\"` (it runs only after the person approves "
+              "it in their own terminal).",
+    "replay": "- replay: only when the person asks whether a rule makes a difference: `nsit-ext replay ID --task "
+              "\"...\"` (it runs 4 headless model sessions in throwaway copies; say so before running it).",
+}
 
 
 def _parts(root, fn_name, *args):
@@ -30,7 +37,8 @@ def _module(name):
 
 def on_SessionStart(root, payload):
     cfg = load(root)
-    parts = [INTRO % ", ".join(cfg["enabled"])] + _parts(root, "session_start", payload)
+    parts = [INTRO % ", ".join(cfg["enabled"])] + [HOW[n] for n in cfg["enabled"] if n in HOW]
+    parts += _parts(root, "session_start", payload)
     return "\n".join(parts)
 
 

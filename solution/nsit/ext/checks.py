@@ -20,9 +20,10 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 
 from .. import enforce, redact, store
-from . import ExtError, load, load_state, save, save_state
+from . import ExtError, load, load_user_state, mac, save, save_user_state
 
 APPROVALS = "approved-checks.json"
 DEFAULT_TIMEOUT = 20
@@ -31,21 +32,108 @@ TAIL_LINES = 12
 SHELL_TOKENS = re.compile(r"[;&|<>`]|\$\(")
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".tox", "dist", "build"}
 MAX_FILE = 1_000_000
+HOOK_BUDGET = 130  # seconds of check commands per edit; the hook itself is given 150
 
 
 def _who(root):
     return store.git_user(root) or "user"
 
 
-def approval_key(check):
-    blob = json.dumps({"argv": check.get("argv"), "timeout": check.get("timeout")}, sort_keys=True)
-    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+# Files that decide what a program does, besides the files named in its arguments: an approval lapses when
+# any of them changes, so an approved `make test` can't be turned into something else by editing the Makefile.
+PROGRAM_FILES = {
+    "make": ["Makefile", "makefile", "GNUmakefile"],
+    "npm": ["package.json"], "pnpm": ["package.json"], "yarn": ["package.json"], "npx": ["package.json"],
+    "pytest": ["conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini"],
+    "tox": ["tox.ini"], "cargo": ["Cargo.toml"], "go": ["go.mod"], "just": ["justfile", "Justfile"],
+}
+
+
+def _program(argv):
+    prog = os.path.basename(argv[0]) if argv else ""
+    if re.match(r"^python[0-9.]*$", prog) and "-m" in argv[1:-1]:
+        prog = argv[argv.index("-m") + 1]
+    return prog
+
+
+def _file_digests(root, argv):
+    """Hashes of the project files this command names or reads its instructions from."""
+    names = [a for a in argv if not a.startswith("-")] + PROGRAM_FILES.get(_program(argv), [])
+    out = {}
+    real_root = os.path.realpath(root)
+    for n in names:
+        p = os.path.realpath(n if os.path.isabs(n) else os.path.join(root, n))
+        if os.path.isfile(p) and os.path.commonpath([p, real_root]) == real_root:
+            with open(p, "rb") as f:
+                out[os.path.relpath(p, real_root)] = hashlib.sha256(f.read()).hexdigest()
+    return out
+
+
+def approval_key(root, check):
+    """Keyed with this machine's secret, and bound to the project, the exact command and the files it runs:
+    a copied approval file, a changed argv or an edited script all approve nothing."""
+    return mac({"project": os.path.realpath(root), "argv": check.get("argv"), "timeout": check.get("timeout"),
+                "files": _file_digests(root, check.get("argv") or [])})
+
+
+def _slot(root, check):
+    return mac({"project": os.path.realpath(root), "check": check.get("id")})
+
+
+def approval_state(root, check):
+    """'approved', 'changed' (approved once, but the command or its files changed since) or 'no'."""
+    if check.get("kind") != "run":
+        return "approved"
+    rec = load_user_state(APPROVALS, {}).get(_slot(root, check))
+    if not rec:
+        return "no"
+    return "approved" if rec.get("key") == approval_key(root, check) else "changed"
 
 
 def is_approved(root, check):
-    if check.get("kind") != "run":
-        return True
-    return approval_key(check) in load_state(root, APPROVALS, {})
+    return approval_state(root, check) == "approved"
+
+
+NESTED_QUANT = re.compile(r"\((?:[^()\\]|\\.)*[+*}](?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d*,)")
+MAX_LINE = 400
+
+
+def printable(text):
+    return "".join(ch if ch.isprintable() else "?" for ch in str(text))
+
+
+def validate(c):
+    """Why a check (from extensions.json, possibly edited by hand) can't be used, or None."""
+    if not isinstance(c, dict) or not re.match(r"^c\d+$", str(c.get("id", ""))):
+        return "malformed check"
+    if not isinstance(c.get("paths", []), list) or not all(isinstance(p, str) for p in c.get("paths", [])):
+        return "malformed paths"
+    if c.get("kind") == "forbid":
+        pat = c.get("pattern")
+        if not isinstance(pat, str) or not pat or len(pat) > 300:
+            return "bad pattern"
+        if NESTED_QUANT.search(pat):
+            return "pattern has a nested repeat (like (a+)+), which can take minutes to match"
+        try:
+            re.compile(pat)
+        except re.error:
+            return "pattern does not compile"
+        return None
+    if c.get("kind") == "run":
+        argv = c.get("argv")
+        if not isinstance(argv, list) or not argv or not all(isinstance(a, str) and a for a in argv):
+            return "bad command"
+        if any(not a.isprintable() for a in argv):
+            return "command holds non-printable characters"
+        if any(SHELL_TOKENS.search(a) for a in argv):
+            return "command holds shell syntax"
+        if os.path.basename(argv[0]) in ("nsit", "nsit-ext", "claude"):
+            return "a check cannot run %s" % argv[0]
+        t = c.get("timeout")
+        if not isinstance(t, int) or not 1 <= t <= MAX_TIMEOUT:
+            return "bad timeout"
+        return None
+    return "unknown kind"
 
 
 def _active_entry(root, entry_id):
@@ -79,6 +167,9 @@ def add(root, entry_id, forbid=None, run=None, paths=None, timeout=None):
     if forbid:
         re.compile(forbid)
         check.update(kind="forbid", pattern=forbid)
+        why = validate(dict(check, id="c0"))
+        if why:
+            raise ValueError("--forbid: " + why)
         fields = {"pattern": forbid}
     else:
         try:
@@ -97,6 +188,9 @@ def add(root, entry_id, forbid=None, run=None, paths=None, timeout=None):
         if not 1 <= t <= MAX_TIMEOUT:
             raise ValueError("--timeout must be 1 to %d seconds" % MAX_TIMEOUT)
         check.update(kind="run", argv=argv, timeout=t)
+        why = validate(dict(check, id="c0"))
+        if why:
+            raise ValueError("--run: " + why)
         fields = {"command": run}
     for name, val in dict(fields, paths=",".join(check["paths"])).items():
         found = redact.scan(val, root)
@@ -137,26 +231,34 @@ def approve(root, check_id, ask=None):
     c = get(root, check_id)
     if c.get("kind") != "run":
         return c, "needs no approval: a forbid check runs nothing"
+    why = validate(c)
+    if why:
+        raise ExtError("check %s can't be used: %s" % (c.get("id"), why))
     if ask is None:
         raise ExtError("approving a command needs a person at a terminal")
+    files = sorted(_file_digests(root, c["argv"]))
     answer = ask("Check %s backs rule [%s]. Run this command automatically after edits it covers?\n  %s\n"
-                 "(cwd: the project, no shell, timeout %ss). Type the check id (%s) to approve: "
-                 % (c["id"], c["entry"], " ".join(shlex.quote(a) for a in c["argv"]), c["timeout"], c["id"]))
+                 "(cwd: the project, no shell, timeout %ss.)\n"
+                 "The approval lapses if the command or any of these files changes: %s\n"
+                 "Only approve what you would run yourself: an approved check runs without asking.\n"
+                 "Type the check id (%s) to approve: "
+                 % (c["id"], c["entry"], printable(" ".join(shlex.quote(a) for a in c["argv"])), c["timeout"],
+                    printable(", ".join(files)) or "(none found)", c["id"]))
     if (answer or "").strip() != c["id"]:
         return c, "not approved"
     with store.locked(root):
-        ap = load_state(root, APPROVALS, {})
-        ap[approval_key(c)] = {"check": c["id"], "when": store.today()}
-        save_state(root, APPROVALS, ap)
+        ap = load_user_state(APPROVALS, {})
+        ap[_slot(root, c)] = {"key": approval_key(root, c), "when": store.today()}
+        save_user_state(APPROVALS, ap)
     return c, "approved on this machine"
 
 
 def revoke(root, check_id):
     c = get(root, check_id)
     with store.locked(root):
-        ap = load_state(root, APPROVALS, {})
-        ap.pop(approval_key(c), None)
-        save_state(root, APPROVALS, ap)
+        ap = load_user_state(APPROVALS, {})
+        ap.pop(_slot(root, c), None)
+        save_user_state(APPROVALS, ap)
     return c
 
 
@@ -204,7 +306,7 @@ def run_forbid(check, root, rels):
                 continue
             with open(p, encoding="utf-8") as f:
                 for i, line in enumerate(f, 1):
-                    if rx.search(line):
+                    if rx.search(line[:MAX_LINE]):  # bounded input: a slow pattern can't stall the hook for long
                         hits.append("%s:%d: %s" % (rel, i, _clean_line(line.strip()[:160], root)))
         except (OSError, UnicodeDecodeError):
             continue
@@ -214,27 +316,49 @@ def run_forbid(check, root, rels):
 def run_command(check, root):
     """(ok, summary lines). Never through a shell; output is cut short and secret-filtered."""
     try:
-        r = subprocess.run(check["argv"], cwd=root, stdin=subprocess.DEVNULL, capture_output=True,
-                           timeout=check.get("timeout") or DEFAULT_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return False, ["timed out after %ss" % check.get("timeout")]
+        p = subprocess.Popen(check["argv"], cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, start_new_session=True)
     except OSError as e:
         return False, ["could not start: %s" % type(e).__name__]
-    if r.returncode == 0:
+    try:
+        stdout, stderr = p.communicate(timeout=check.get("timeout") or DEFAULT_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        _kill_group(p)
+        return False, ["timed out after %ss" % check.get("timeout")]
+    if p.returncode == 0:
         return True, []
-    out = (r.stdout + b"\n" + r.stderr).decode("utf-8", "replace")
+    out = (stdout + b"\n" + stderr).decode("utf-8", "replace")
     lines = [l.rstrip() for l in out.splitlines() if l.strip()][-TAIL_LINES:]
-    return False, ["exit %d" % r.returncode] + [_clean_line(l[:200], root) for l in lines]
+    return False, ["exit %d" % p.returncode] + [_clean_line(printable(l[:200]), root) for l in lines]
+
+
+def _kill_group(p):
+    """A timed-out check is stopped with everything it started."""
+    try:
+        import signal
+        os.killpg(p.pid, signal.SIGKILL)
+    except (OSError, AttributeError, ImportError):
+        p.kill()
+    try:
+        p.communicate(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def _active_checks(root, cfg):
     data = store.load(root)
     out = []
     for c in cfg["checks"]:
+        if validate(c):
+            continue  # a hand-edited check that isn't safe to use; listed by session_note / `checks list`
         e = store.get(data, c.get("entry"))
         if e and e.get("status", "active") == "active":
             out.append((c, e))
     return out
+
+
+def invalid_checks(cfg):
+    return [(c, validate(c)) for c in cfg["checks"] if validate(c)]
 
 
 def touched(root, tool, inp):
@@ -247,10 +371,10 @@ def touched(root, tool, inp):
 
 
 def describe(c):
-    if c["kind"] == "forbid":
+    if c.get("kind") == "forbid":
         where = ", ".join(c.get("paths") or []) or "any file"
-        return "no match for /%s/ in %s" % (c["pattern"], where)
-    return "`%s` exits 0" % " ".join(shlex.quote(a) for a in c["argv"])
+        return printable("no match for /%s/ in %s" % (c.get("pattern"), where))
+    return printable("`%s` exits 0" % " ".join(shlex.quote(str(a)) for a in c.get("argv") or []))
 
 
 def after_tool(root, tool, inp, cfg):
@@ -258,7 +382,8 @@ def after_tool(root, tool, inp, cfg):
     rels = touched(root, tool, inp)
     if not rels:
         return None
-    msgs = []
+    msgs, skipped = [], []
+    deadline = time.time() + HOOK_BUDGET
     for c, e in _active_checks(root, cfg):
         mine = [r for r in rels if covers(c, r) and os.path.isfile(os.path.join(root, r))]
         if not mine:
@@ -269,10 +394,16 @@ def after_tool(root, tool, inp, cfg):
                 msgs.append("Rule [%s] \"%s\" is backed by check %s (%s), and the file you just changed breaks it:\n%s"
                             % (e["id"], e["text"], c["id"], describe(c), "\n".join("  " + h for h in hits[:6])))
         elif is_approved(root, c):
+            if time.time() + (c.get("timeout") or DEFAULT_TIMEOUT) > deadline:
+                skipped.append(c["id"])  # the hook would be cut off: say so instead of losing every report
+                continue
             ok, lines = run_command(c, root)
             if not ok:
                 msgs.append("Rule [%s] \"%s\" is backed by check %s (%s), which fails after your change (%s):\n%s"
                             % (e["id"], e["text"], c["id"], describe(c), lines[0], "\n".join("  " + l for l in lines[1:])))
+    if skipped:
+        msgs.append("Check(s) %s did not run after this edit (no time left in this hook); run `nsit-ext checks run` "
+                    "before you finish." % ", ".join(skipped))
     if not msgs:
         return None
     return ("never-say-it-twice (checks): " + "\n".join(msgs) +
@@ -305,21 +436,34 @@ def run_all(root, trust=False):
 
 def session_note(root, cfg):
     pairs = _active_checks(root, cfg)
-    if not pairs:
+    bad = invalid_checks(cfg)
+    if not pairs and not bad:
         return None
     lines = ["never-say-it-twice (checks): %d rule check(s) run after edits they cover:" % len(pairs)]
     for c, e in pairs:
-        state = "" if is_approved(root, c) else " (not approved on this machine, so it does not run; only the person " \
-                                                 "can approve it, in their own terminal: `nsit-ext checks approve %s`)" % c["id"]
+        st = approval_state(root, c)
+        state = "" if st == "approved" else (
+            " (not approved on this machine, so it does not run; only the person can approve it, in their own "
+            "terminal: `nsit-ext checks approve %s`)" % c["id"] if st == "no" else
+            " (approved before, but the command or a file it runs has changed since, so it does not run until the "
+            "person approves it again: `nsit-ext checks approve %s`)" % c["id"])
         lines.append("- %s backs [%s]: %s%s" % (c["id"], e["id"], describe(c), state))
+    for c, why in bad:
+        lines.append("- %s is ignored: %s" % (printable(c.get("id") if isinstance(c, dict) else "?"), why))
     return "\n".join(lines)
 
 
 def ask_terminal(question):
-    """Reads the answer from the controlling terminal; refuses without one (as in Claude's shell tool)."""
-    if not sys.stdin.isatty():
-        raise ExtError("approval needs a person at a terminal: run `nsit-ext checks approve ID` in your own shell, "
-                       "not through Claude")
-    sys.stdout.write(question)
-    sys.stdout.flush()
-    return sys.stdin.readline()
+    """Asks on the controlling terminal (/dev/tty), not stdin. Refuses inside a Claude Code shell. This keeps
+    approval a human step in normal use; it is not a sandbox against an agent with shell access, for which
+    Claude Code's own permission prompt is the barrier."""
+    if os.environ.get("CLAUDECODE") or os.environ.get("CLAUDE_CODE_ENTRYPOINT"):
+        raise ExtError("approval needs the person, not Claude: run `nsit-ext checks approve ID` in your own terminal")
+    try:
+        tty = open("/dev/tty", "r+")
+    except OSError:
+        raise ExtError("approval needs a person at a terminal: run `nsit-ext checks approve ID` in your own shell")
+    with tty:
+        tty.write(question)
+        tty.flush()
+        return tty.readline()

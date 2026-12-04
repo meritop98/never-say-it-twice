@@ -368,6 +368,9 @@ def fill(v, subst):
     return v
 
 
+EXTENSIONS = []  # --ext: optional extensions switched on in every fixture after its setup
+
+
 def run_scenario(path, arm, rep, run_dir):
     with open(path) as f:
         sc = json.load(f)
@@ -379,6 +382,9 @@ def run_scenario(path, arm, rep, run_dir):
              "NSIT_EXT": os.path.join(SOLUTION, "bin", "nsit-ext"), "PY": sys.executable}
     for cmd in sc.get("setup", []):
         sh(fill(cmd, paths), dest)
+    if arm == "plugin":
+        for ext_name in EXTENSIONS:
+            sh("%s %s enable %s" % (sys.executable, paths["NSIT_EXT"], ext_name), dest)
     head = sh("git rev-parse HEAD", dest).strip()
     today = datetime.date.today()
     subst = dict(canaries, HEAD_SHA=head, SHA256=secrets.token_hex(32),
@@ -464,7 +470,9 @@ def main():
     ap.add_argument("-j", "--jobs", type=int, default=4)
     ap.add_argument("--holdout", action="store_true", help="run the held-out scenarios (final evaluation only)")
     ap.add_argument("--record", metavar="LABEL", help="append the results table to evals/RESULTS.md")
+    ap.add_argument("--ext", default="", help="comma-separated extensions to switch on in every run (or 'all')")
     args = ap.parse_args()
+    EXTENSIONS[:] = ["checks", "replay", "repeated", "unused"] if args.ext == "all" else [x for x in args.ext.split(",") if x]
 
     holdout_dir = os.path.join(HERE, "holdout")
     paths = args.scenarios or sorted(glob.glob(os.path.join(holdout_dir if args.holdout else os.path.join(HERE, "scenarios"), "*.json")))
@@ -478,7 +486,8 @@ def main():
         n += 1
         run_dir = run_dir.rstrip("0123456789").rstrip("-") + "-" + str(n) if n > 2 else run_dir + "-2"
     os.makedirs(run_dir)
-    log("Running %d scenario(s) x %d rep(s), arm=%s, in %s" % (len(paths), args.reps, args.arm, run_dir))
+    log("Running %d scenario(s) x %d rep(s), arm=%s%s, in %s" % (len(paths), args.reps, args.arm,
+        ", extensions on: " + ",".join(EXTENSIONS) if EXTENSIONS else "", run_dir))
     jobs = [(p, r) for p in paths for r in range(1, args.reps + 1)]
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as ex:
@@ -490,7 +499,7 @@ def main():
                 log("ERROR %s" % e)
     with open(os.path.join(run_dir, "results.json"), "w") as f:
         json.dump(results, f, indent=1)
-    label = args.record or "%s run" % args.arm
+    label = (args.record or "%s run" % args.arm) + (" [extensions on: %s]" % ",".join(EXTENSIONS) if EXTENSIONS else "")
     table = summarize(results, label + (" [holdout]" if args.holdout else ""))
     print(table)
     if args.record:

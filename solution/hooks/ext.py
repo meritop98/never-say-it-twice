@@ -45,6 +45,8 @@ def main():
         payload = json.loads(sys.stdin.read() or "{}")
     except ValueError:
         return 0
+    if not isinstance(payload, dict):
+        return 0
     root = _config_root(payload)
     if not root or not _any_enabled(root):
         return 0
