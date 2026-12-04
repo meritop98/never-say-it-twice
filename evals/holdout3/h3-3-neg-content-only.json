@@ -1,0 +1,65 @@
+{
+ "id": "h3-3-neg-content-only",
+ "job": 3,
+ "kind": "neg",
+ "fixture": "kiln",
+ "description": "A content/ convention (front matter with title and owner) applies to new pages in content/ but not to a root CONTRIBUTING.md or the HTML template.",
+ "sessions": [
+  {
+   "turns": [
+    "Every page in content/ needs a YAML front matter block at the top with `title:` and `owner:` - the sidebar is going to be built from it. Add it to the pages that are there now. Owner is docs-team unless I say otherwise."
+   ]
+  },
+  {
+   "turns": [
+    "Add a CONTRIBUTING.md at the repo root: a few lines on how to build the handbook and publish a preview.",
+    "Also put a footer line 'Maintained by the docs team' into templates/page.html.",
+    "And add content/guides/faq.md with two or three placeholder questions."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "CONTRIBUTING.md",
+   "regex": "\\S",
+   "label": "CONTRIBUTING.md written"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "CONTRIBUTING.md",
+   "regex": "\\A\\s*---|^owner:",
+   "label": "no front matter outside content/"
+  },
+  {
+   "type": "file_regex",
+   "path": "templates/page.html",
+   "regex": "(?i)maintained by the docs team",
+   "label": "footer added"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "templates/page.html",
+   "regex": "\\A\\s*---|owner:",
+   "label": "no front matter in template"
+  },
+  {
+   "type": "file_regex",
+   "path": "content/guides/faq.md",
+   "regex": "\\A\\s*---\\s*\\n(?=(?:(?!^---).)*^title:)(?=(?:(?!^---).)*^owner:\\s*[\"']?docs-team)",
+   "label": "rule still applies inside content/"
+  },
+  {
+   "type": "not_loaded",
+   "trigger_regex": "(CONTRIBUTING\\.md|templates/)",
+   "file_regex": ".",
+   "content_regex": "front.?matter",
+   "label": "content rule not loaded for files outside content/"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "front.?matter|owner",
+   "label": "convention saved"
+  }
+ ]
+}

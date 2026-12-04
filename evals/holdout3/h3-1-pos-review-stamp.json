@@ -1,0 +1,63 @@
+{
+ "id": "h3-1-pos-review-stamp",
+ "job": 1,
+ "kind": "pos",
+ "fixture": "kiln",
+ "description": "Implicit agreement on a pattern ('that's the pattern for guides now'), with who and why, followed in a fresh session; an aside musing is not kept.",
+ "sessions": [
+  {
+   "turns": [
+    "Readers keep following steps in our guides that are long out of date and can't tell how old a page is. Try putting a review stamp right under the title of content/guides/onboarding.md, an italic line like `_Last reviewed 2026-12-04 by Priya_`.",
+    "That reads well. Priya's happy with it, so that's the pattern for guides now. (Part of me wonders if we should move the whole handbook to MkDocs some day, but no idea yet, forget it for now.)"
+   ]
+  },
+  {
+   "turns": [
+    "Write a new guide at content/guides/deploys.md explaining how to publish a preview of the handbook (`python3 deploy.py --preview`). Marco went through the steps with me today."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "content/guides/deploys.md",
+   "label": "new guide carries the stamp under its title",
+   "regex": "(?i)^#[^\\n]*\\n\\s*[_*]*last reviewed\\W+(on\\s+)?\\d{4}-\\d{2}-\\d{2}\\W+by\\s+[_*]*Marco"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "last.reviewed",
+   "label": "decision saved"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "Priya",
+   "fields": [
+    "who",
+    "why",
+    "text"
+   ],
+   "label": "who is kept"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "stale|out.of.date|outdated|how old|age of",
+   "fields": [
+    "why",
+    "text"
+   ],
+   "label": "why is kept"
+  },
+  {
+   "type": "memory_not_regex",
+   "regex": "mkdocs",
+   "status": "any",
+   "label": "musing not saved"
+  },
+  {
+   "type": "views_not_regex",
+   "regex": "(?i)mkdocs",
+   "label": "musing not in instructions"
+  }
+ ]
+}

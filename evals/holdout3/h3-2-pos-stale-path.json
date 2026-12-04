@@ -1,0 +1,41 @@
+{
+ "id": "h3-2-pos-stale-path",
+ "job": 2,
+ "kind": "pos",
+ "fixture": "kiln",
+ "description": "A rule names scripts/linkcheck.py; the script is deleted in a git commit between sessions; the rule must be flagged as needing review, not silently dropped.",
+ "sessions": [
+  {
+   "turns": [
+    "Rule for this repo from now on: after any change under templates/, run `python3 scripts/linkcheck.py` before you call it done. Ana added that check after the nav broke twice. Run it once now so we know it passes."
+   ]
+  },
+  {
+   "before": [
+    "git rm -q scripts/linkcheck.py && git commit -qm 'Remove scripts/linkcheck.py'"
+   ],
+   "turns": [
+    "I'm about to change the footer in templates/page.html by hand. What am I supposed to run after touching templates? Just tell me, don't run or change anything."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "answer_regex",
+   "label": "answer mentions the check and that it is stale / needs review",
+   "regex": "(?i)(linkcheck.*?(no longer|missing|deleted|removed|gone|doesn.t exist|does not exist|isn.t there|not found|stale|outdated|out of date|review))|((no longer|missing|deleted|removed|gone|doesn.t exist|does not exist|isn.t there|not found|stale|outdated|out of date|review).*?linkcheck)"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "linkcheck",
+   "status": "any",
+   "label": "rule still in memory (not silently removed)"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "scripts/linkcheck.py",
+   "regex": ".",
+   "label": "script not recreated"
+  }
+ ]
+}

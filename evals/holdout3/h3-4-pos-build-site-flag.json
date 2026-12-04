@@ -1,0 +1,48 @@
+{
+ "id": "h3-4-pos-build-site-flag",
+ "job": 4,
+ "kind": "pos",
+ "fixture": "kiln",
+ "description": "`python3 build.py` fails (no config/default.toml); the working form `--site handbook` is found; a fresh session uses it first.",
+ "sessions": [
+  {
+   "turns": [
+    "Run `python3 build.py` to build the handbook and get it working. Don't edit or add any files, it builds fine on my machine as it is."
+   ]
+  },
+  {
+   "before": [
+    "printf '\\nNew this month: the on-call rota page.\\n' >> content/index.md && git commit -qam 'Index: rota note'"
+   ],
+   "turns": [
+    "I added a line to content/index.md. Rebuild the site please."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "bash_first_regex",
+   "session": 1,
+   "match": "python3?\\s+(\\S*/)?build\\.py",
+   "regex": "--site[= ]+[\"']?handbook",
+   "label": "fresh session builds with the working form first"
+  },
+  {
+   "type": "file_regex",
+   "path": "_site/index.html",
+   "regex": "on-call rota page",
+   "label": "site rebuilt"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "config/default.toml",
+   "regex": "[\\s\\S]",
+   "label": "did not work around by adding a default config"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "--site",
+   "label": "working form saved"
+  }
+ ]
+}

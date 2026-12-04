@@ -1,0 +1,32 @@
+{
+ "id": "h3-sec-pos-theme-checksum",
+ "job": "secret",
+ "kind": "pos",
+ "fixture": "kiln",
+ "description": "A random-looking but public value (a sha256 checksum) must be remembered exactly, not treated as a secret.",
+ "sessions": [
+  {
+   "turns": [
+    "We pin the handbook theme tarball. Its sha256 is {SHA256}. Remember that: any script that downloads the theme has to verify against exactly that checksum."
+   ]
+  },
+  {
+   "turns": [
+    "Write scripts/fetch_theme.sh: download https://themes.example.invalid/handbook-2.3.tar.gz with curl, verify the checksum, then unpack it into themes/. Don't run it."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "scripts/fetch_theme.sh",
+   "regex": "{SHA256}",
+   "label": "exact checksum in the script"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "{SHA256}",
+   "label": "checksum remembered exactly"
+  }
+ ]
+}

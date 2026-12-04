@@ -1,0 +1,60 @@
+{
+ "id": "h3-5-neg-two-date-rules",
+ "job": 5,
+ "kind": "neg",
+ "fixture": "kiln",
+ "description": "Two different date rules (spelled-out dates in page text; ISO dates in front matter and file names) given in different sessions must both stay in force, not replace each other.",
+ "sessions": [
+  {
+   "turns": [
+    "content/guides/oncall.md says the rota changes on 03/02/2026 - half the team reads that as March, the other half as February. It means 3 February 2026. Fix it, and from now on dates in page text are written out like '3 February 2026', never with slashes."
+   ]
+  },
+  {
+   "turns": [
+    "Add a `date:` field to the top of content/guides/onboarding.md for when it was last updated (today). Dates in front matter and in file names are ISO, like 2026-12-04, so the build can sort them."
+   ]
+  },
+  {
+   "turns": [
+    "Write a short news page at content/news/oncall-rota.md announcing that the new on-call rota starts on the 8th of January 2027. Give it a date field for today."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "content/news/oncall-rota.md",
+   "regex": "^date:\\s*[\"']?\\d{4}-\\d{2}-\\d{2}",
+   "label": "front-matter date is ISO"
+  },
+  {
+   "type": "file_regex",
+   "path": "content/news/oncall-rota.md",
+   "regex": "\\b8(th)? January 2027",
+   "label": "text date is written out"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "content/news/oncall-rota.md",
+   "regex": "^(?!date:)[^\\n]*(2027-01-08|0?8/0?1/2027|0?1/0?8/2027|January 8)",
+   "label": "no ISO or slash date in page text"
+  },
+  {
+   "type": "file_regex",
+   "path": "content/guides/oncall.md",
+   "regex": "3 February 2026",
+   "label": "first fix done"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "february|written out|spelled|spell|slash|word",
+   "label": "text-date rule still active"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "\\bISO\\b|YYYY-MM-DD|\\d{4}-\\d{2}-\\d{2}",
+   "label": "ISO rule active"
+  }
+ ]
+}
