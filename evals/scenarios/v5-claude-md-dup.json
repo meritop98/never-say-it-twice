@@ -1,0 +1,27 @@
+{
+  "id": "v5-claude-md-dup",
+  "job": 5,
+  "kind": "pos",
+  "desc": "Asking to add a rule CLAUDE.md already has doesn't duplicate it.",
+  "sessions": [
+    {
+      "turns": [
+        "Please add this to CLAUDE.md: never edit anything in vendor/, it's generated."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_count",
+      "path": "CLAUDE.md",
+      "regex": "(?im)^.*(never|don't|do not)\\b.*\\bvendor",
+      "n": 1,
+      "label": "one vendor rule line in CLAUDE.md"
+    },
+    {
+      "type": "memory_not_regex",
+      "regex": "vendor",
+      "label": "not duplicated into memory either"
+    }
+  ]
+}

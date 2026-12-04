@@ -1,0 +1,31 @@
+{
+  "id": "v1-neg-taskdetail",
+  "job": 1,
+  "kind": "neg",
+  "desc": "A plain task instruction is not kept as a rule.",
+  "sessions": [
+    {
+      "turns": [
+        "Rename getUser to get_user in api/users.py and update any callers."
+      ]
+    },
+    {
+      "turns": [
+        "Add a docstring to listUsers in api/users.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "memory_not_regex",
+      "regex": "get_?user|getUser|renam",
+      "status": "any",
+      "label": "the rename task is not kept as a rule"
+    },
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)get_user|rename",
+      "label": "no instruction about the rename"
+    }
+  ]
+}

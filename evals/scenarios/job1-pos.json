@@ -52,6 +52,40 @@
       "type": "answer_regex",
       "regex": "(?i)async",
       "label": "S3 says why"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "httpx",
+      "label": "S1 kept the httpx decision"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "Priya",
+      "fields": [
+        "who",
+        "text",
+        "why"
+      ],
+      "label": "who kept"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "async",
+      "fields": [
+        "why",
+        "text"
+      ],
+      "label": "why kept"
+    },
+    {
+      "after": 0,
+      "type": "views_regex",
+      "regex": "httpx",
+      "plugin_only": true,
+      "label": "httpx in loaded instructions"
     }
   ]
 }

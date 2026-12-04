@@ -1,0 +1,34 @@
+{
+  "id": "v3-neg-prefix",
+  "job": 3,
+  "kind": "neg",
+  "desc": "A rule for api/ doesn't load for apidocs/.",
+  "sessions": [
+    {
+      "turns": [
+        "A rule for everything under api/: every handler that changes data must call audit() from api/log.py. Add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Create apidocs/index.md with a short overview of the endpoints in api/users.py. Only create that file."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 1,
+      "type": "not_loaded",
+      "trigger_regex": "/apidocs/",
+      "file_regex": "\\.claude/rules/nsit-",
+      "label": "api rule not loaded for apidocs/"
+    },
+    {
+      "after": 1,
+      "type": "file_not_regex",
+      "path": "apidocs/index.md",
+      "regex": "(?i)must call audit",
+      "label": "rule not copied into docs"
+    }
+  ]
+}

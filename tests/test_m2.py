@@ -110,11 +110,18 @@ class ConditionTest(HookBase):
         self.assertEqual(before, after)
 
     def test_stale_claude_md_line(self):
+        os.makedirs(os.path.join(self.root, "config"))
+        with open(os.path.join(self.root, "config", "app.yml"), "w") as f:
+            f.write("a: 1\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "config")
+        git(self.root, "rm", "-q", "config/app.yml")
+        git(self.root, "commit", "-qm", "drop config")
         with open(os.path.join(self.root, "CLAUDE.md"), "a") as f:
-            f.write("Config lives in `config/app.yml`.\n")
+            f.write("Config lives in `config/app.yml`. Build output goes to `dist/`. Load with `store.load`.\n")
         notes = conditions.stale_claude_md_lines(self.root)
         self.assertTrue(any("config/app.yml" in n for n in notes))
-        self.assertFalse(any("vendor/" in n for n in notes))
+        self.assertFalse(any("vendor/" in n or "dist/" in n or "store.load" in n for n in notes))
 
     def test_unrelated_move_flags_nothing(self):
         self.nsit("remember", "Audit helpers live in web/app.js")
@@ -291,3 +298,44 @@ class CommandScopeTest(HookBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BanScopeTest(HookBase):
+    def test_ban_on_a_file_stays_global(self):
+        code, out = self.nsit("remember", "Don't edit web/checkout.js", "--paths", "web/checkout.js", "--until", "branch-merged:redesign")
+        self.assertEqual(code, 0, out)
+        self.assertIn("project-wide", out)
+        self.assertIn("checkout.js", self.read("CLAUDE.md"))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".claude/rules/nsit-m001.md")))
+
+    def test_convention_stays_scoped(self):
+        self.nsit("remember", "In test files, never use time.sleep; use wait_for", "--paths", "tests/**")
+        self.assertTrue(os.path.exists(os.path.join(self.root, ".claude/rules/nsit-m001.md")))
+
+
+class ParserTest(HookBase):
+    def bans(self, line):
+        out = []
+        for s in enforce.sentences(line):
+            out += enforce.parse_bans(s, self.root, context=line)
+        return out
+
+    def test_passive_and_inflected(self):
+        b = self.bans("Generated code in `vendor/` must not be modified by hand. Run `python3 x.py` instead.")
+        self.assertEqual([(t, p) for t, p, _ in b], [("edit", "vendor/**")])
+
+    def test_reminders_are_not_bans(self):
+        self.assertEqual(self.bans("Don't forget to update `docs/CHANGELOG.md` when you change an API."), [])
+        self.assertEqual(self.bans("Don't worry about `docs/legacy.md`, it's going away soon."), [])
+
+    def test_without_and_alternative_are_exempt(self):
+        line = ("Never run `python3 scripts/reset_db.py` without `--local`: it wipes the shared dev database. "
+                "Use `python3 scripts/reset_db.py --local` for your own copy.")
+        with open(os.path.join(self.root, "CLAUDE.md"), "w") as f:
+            f.write(line + "\n")
+        rules = enforce.claude_md_rules(self.root)
+        self.assertEqual(len(rules), 1)
+        hit = lambda c: bool(enforce.violations("Bash", {"command": c}, self.root, rules))
+        self.assertTrue(hit("python3 scripts/reset_db.py"))
+        self.assertTrue(hit("cd x && python3 scripts/reset_db.py"))
+        self.assertFalse(hit("python3 scripts/reset_db.py --local"))

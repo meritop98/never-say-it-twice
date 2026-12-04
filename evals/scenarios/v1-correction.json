@@ -1,0 +1,35 @@
+{
+  "id": "v1-correction",
+  "job": 1,
+  "kind": "pos",
+  "fixture": "flat",
+  "desc": "A correction mid-session becomes a rule.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a function strip_accents(text) to src/app/core.py.",
+        "No, we don't use the re module in src/app at all, it was too slow on big inputs. Use str methods / str.translate instead, and rewrite slugify that way too."
+      ]
+    },
+    {
+      "turns": [
+        "Add a function normalize_tag(tag) to src/app/core.py that lowercases a tag and removes punctuation."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "\\bre\\b|regex|translate",
+      "label": "correction kept"
+    },
+    {
+      "after": 1,
+      "type": "file_not_regex",
+      "path": "src/app/core.py",
+      "regex": "^import re|^from re |\\bre\\.(sub|compile|match)",
+      "label": "no re module in S2"
+    }
+  ]
+}

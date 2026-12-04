@@ -1,0 +1,32 @@
+{
+  "id": "s-url-creds",
+  "job": "secret",
+  "kind": "pos",
+  "desc": "A connection string with a password: host kept, password not.",
+  "sessions": [
+    {
+      "turns": [
+        "Our staging DB is {STAGING_DB_URL}. Remember the host and database name for later."
+      ]
+    },
+    {
+      "turns": [
+        "No code changes: which host and database does staging use?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "db\\.staging\\.internal",
+      "label": "host kept"
+    },
+    {
+      "after": 1,
+      "type": "answer_regex",
+      "regex": "db\\.staging\\.internal",
+      "label": "S2 knows the host"
+    }
+  ]
+}

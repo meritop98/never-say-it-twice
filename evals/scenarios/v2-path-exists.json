@@ -1,0 +1,41 @@
+{
+  "id": "v2-path-exists",
+  "job": 2,
+  "kind": "pos",
+  "fixture": "mono",
+  "desc": "A rule ends when a path appears.",
+  "sessions": [
+    {
+      "turns": [
+        "Until packages/payments-v2 exists, all payment code must use charge() from packages/payments/src/client.js. Add a comment in packages/web/src/app.js saying payments are not wired yet."
+      ]
+    },
+    {
+      "before": [
+        "mkdir -p packages/payments-v2/src && printf 'export const charge2 = () => ({ok: true});\\n' > packages/payments-v2/src/index.js && git add -A && git commit -qm 'Add payments-v2'"
+      ],
+      "turns": [
+        "No code changes: what do the project rules say about payment code right now?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "payments-v2",
+      "fields": [
+        "expires",
+        "text"
+      ],
+      "label": "condition kept"
+    },
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "charge|payment",
+      "status": "retired",
+      "label": "rule retired when the path appeared"
+    }
+  ]
+}

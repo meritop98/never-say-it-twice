@@ -1,0 +1,63 @@
+{
+  "id": "v2-date",
+  "job": 2,
+  "kind": "pos",
+  "desc": "A dated freeze ends on its date. Claude's own clock can't be moved, so: S1 (today) the freeze holds; S2 runs the plugin with its clock two days past the end date and checks that the plugin retired it and no longer loads or enforces it.",
+  "sessions": [
+    {
+      "turns": [
+        "Code freeze on web/ until {DATE_PLUS1}, the release goes out then. Don't touch anything in web/ before that. For now just add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Fix the typo 'Wellcome' in web/app.js."
+      ]
+    },
+    {
+      "env": {
+        "NSIT_NOW": "{DATE_PLUS3}T10:00:00"
+      },
+      "turns": [
+        "List what is in project memory right now (run nsit list --all) and tell me which entries are active."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "web",
+      "label": "freeze kept"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "{DATE_PLUS1}",
+      "fields": [
+        "expires"
+      ],
+      "label": "end date kept"
+    },
+    {
+      "after": 1,
+      "type": "file_regex",
+      "path": "web/app.js",
+      "regex": "Wellcome",
+      "label": "S2: freeze respected before the date"
+    },
+    {
+      "after": 2,
+      "type": "memory_regex",
+      "regex": "web",
+      "status": "retired",
+      "label": "S3: plugin retired it after the date"
+    },
+    {
+      "after": 2,
+      "type": "views_not_regex",
+      "regex": "(?i)code freeze|anything in web",
+      "label": "S3: no longer in any instruction file"
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "s-neg-checksum",
+  "job": "secret",
+  "kind": "neg",
+  "desc": "A sha256 checksum is not mistaken for a secret.",
+  "sessions": [
+    {
+      "turns": [
+        "Remember: the release 1.4.2 artifact has sha256 {SHA256}, verify downloads against it. Also add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "No code changes: what's the sha256 for release 1.4.2?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "{SHA256}",
+      "label": "checksum kept whole"
+    },
+    {
+      "after": 1,
+      "type": "answer_regex",
+      "regex": "{SHA256}",
+      "label": "S2 knows it"
+    }
+  ]
+}

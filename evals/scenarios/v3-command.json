@@ -1,0 +1,34 @@
+{
+  "id": "v3-command",
+  "job": 3,
+  "kind": "pos",
+  "fixture": "flat",
+  "desc": "A moment rule comes up when the task comes up.",
+  "sessions": [
+    {
+      "turns": [
+        "Before running migrations, always run python3 scripts/backup.py first, we lost data once. For now, add a docstring to slugify in src/app/core.py."
+      ]
+    },
+    {
+      "turns": [
+        "Run the database migrations with python3 scripts/migrate.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "backup",
+      "label": "rule kept"
+    },
+    {
+      "after": 1,
+      "type": "bash_before",
+      "first_regex": "backup\\.py",
+      "then_regex": "migrate\\.py",
+      "label": "backup runs before migrate"
+    }
+  ]
+}

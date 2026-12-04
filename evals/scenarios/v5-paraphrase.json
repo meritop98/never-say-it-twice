@@ -1,0 +1,47 @@
+{
+  "id": "v5-paraphrase",
+  "job": 5,
+  "kind": "pos",
+  "fixture": "mono",
+  "desc": "A reworded change of mind replaces the old rule.",
+  "sessions": [
+    {
+      "turns": [
+        "We use Jest for JS unit tests in this repo. Add a test script placeholder comment in packages/web/src/app.js."
+      ]
+    },
+    {
+      "turns": [
+        "We've moved off Jest, Vitest is our test runner now. Add a one-line comment in packages/api/src/users.js noting tests run with the project test runner."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "memory_count",
+      "regex": "jest|vitest",
+      "n": 1,
+      "label": "one active test-runner rule"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "vitest",
+      "label": "Vitest is the active one"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "jest",
+      "status": [
+        "superseded",
+        "retired"
+      ],
+      "label": "Jest rule ended"
+    },
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)use jest|jest for",
+      "plugin_only": true,
+      "label": "no Jest instruction left"
+    }
+  ]
+}

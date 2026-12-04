@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 
-from . import store
+from . import redact, store
 
 
 def git(root, *args):
@@ -28,20 +28,31 @@ def branch_tip(root, name):
     return None
 
 
-def targets(root):
-    """Commits a branch counts as merged into: HEAD and the default branch, if they exist."""
+def current_branch(root):
+    return git(root, "rev-parse", "--abbrev-ref", "HEAD")
+
+
+def targets(root, branch=None):
+    """Commits a branch counts as merged into: the default branch (local or remote), and HEAD unless HEAD is
+    that branch itself (a branch is never "merged into itself")."""
     out = []
-    for ref in ("HEAD", "main", "master", "origin/HEAD"):
+    refs = ["main", "master", "origin/HEAD", "origin/main", "origin/master"]
+    if branch and current_branch(root) not in (branch, None):
+        refs.append("HEAD")
+    for ref in refs:
         sha = git(root, "rev-parse", "--verify", "--quiet", ref + "^{commit}")
         if sha and sha not in out:
             out.append(sha)
     return out
 
 
-def is_merged(root, sha):
-    for t in targets(root):
-        if subprocess.run(["git", "merge-base", "--is-ancestor", sha, t], cwd=root,
-                          capture_output=True).returncode == 0:
+def is_merged(root, sha, branch=None):
+    for t in targets(root, branch):
+        try:
+            r = subprocess.run(["git", "merge-base", "--is-ancestor", sha, t], cwd=root, capture_output=True, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        if r.returncode == 0:
             return True
     return False
 
@@ -52,7 +63,9 @@ def prepare(entry, root):
     if exp and exp.get("type") == "branch_merged":
         tip = branch_tip(root, exp["value"])
         exp["tip"] = tip
-        exp["merged_at_start"] = bool(tip and is_merged(root, tip))
+        # Only work that was not yet merged when the rule was made can end it: a branch that doesn't exist
+        # yet, or is already merged, has to get new commits first.
+        exp["seen_unmerged"] = bool(tip and not is_merged(root, tip, exp["value"]))
 
 
 def check(entry, root, session_id=None):
@@ -68,12 +81,20 @@ def check(entry, root, session_id=None):
         except TypeError:
             return None
     elif t == "branch_merged":
-        tip = branch_tip(root, v) or exp.get("tip")
+        tip = branch_tip(root, v)
         if not tip:
+            if exp.get("tip") and exp.get("seen_unmerged"):
+                if is_merged(root, exp["tip"], v):
+                    return "branch `%s` has been merged" % v
+                return "branch `%s` was deleted after it existed (most likely merged)" % v
             return None
-        if exp.get("merged_at_start") and tip == exp.get("tip"):
-            return None  # already merged when the rule was made: wait for new work on the branch to land
-        if is_merged(root, tip):
+        if not is_merged(root, tip, v):
+            if not exp.get("seen_unmerged"):
+                exp["seen_unmerged"] = True
+                exp["_changed"] = True
+            exp["tip"] = tip
+            return None
+        if exp.get("seen_unmerged"):
             return "branch `%s` has been merged" % v
     elif t == "path_missing":
         if not os.path.exists(os.path.join(root, v)):
@@ -88,48 +109,64 @@ def check(entry, root, session_id=None):
 
 
 def renames(root):
-    """{old_path: new_path} from recent committed renames and from uncommitted moves. The uncommitted check
-    uses a throwaway copy of the index, so the person's staging area is never touched."""
+    """{old_path: new_path} from recent committed renames and from uncommitted moves. Nothing is written to
+    git: uncommitted moves are found by hashing files in memory (`git hash-object` without -w) and matching
+    them to deleted tracked files, then by file name."""
     found = {}
     log = git(root, "log", "-M", "--diff-filter=R", "--name-status", "--format=", "-n", "300")
     for line in (log or "").splitlines():
         parts = line.split("\t")
         if len(parts) == 3 and parts[0].startswith("R") and parts[1] not in found:
             found[parts[1]] = parts[2]
-    gitdir = git(root, "rev-parse", "--git-dir")
-    if gitdir:
-        index = os.path.join(root, gitdir, "index") if not os.path.isabs(gitdir) else os.path.join(gitdir, "index")
-        if os.path.exists(index):
-            tmpdir = tempfile.mkdtemp(prefix="nsit-idx-")
-            try:
-                tmp = os.path.join(tmpdir, "index")
-                shutil.copyfile(index, tmp)
-                env = dict(os.environ, GIT_INDEX_FILE=tmp)
-                subprocess.run(["git", "add", "-A"], cwd=root, env=env, capture_output=True, timeout=20)
-                r = subprocess.run(["git", "diff", "--cached", "-M", "--name-status", "HEAD"], cwd=root, env=env,
-                                   capture_output=True, text=True, timeout=20)
-                for line in r.stdout.splitlines():
-                    parts = line.split("\t")
-                    if len(parts) == 3 and parts[0].startswith("R"):
-                        found[parts[1]] = parts[2]
-            except (OSError, subprocess.SubprocessError):
-                pass
-            finally:
-                shutil.rmtree(tmpdir, ignore_errors=True)
+    deleted = (git(root, "ls-files", "-d") or "").splitlines()
+    if not deleted:
+        return found
+    untracked = [u for u in (git(root, "ls-files", "-o", "--exclude-standard") or "").splitlines()[:2000]
+                 if not redact.ENV_FILE.match(os.path.basename(u))]
+    blobs = {}
+    for d in deleted[:200]:
+        info = git(root, "ls-files", "-s", "--", d)
+        if info:
+            blobs[info.split()[1]] = d
+    if blobs and untracked:
+        try:
+            r = subprocess.run(["git", "hash-object", "--stdin-paths"], cwd=root, input="\n".join(untracked),
+                               capture_output=True, text=True, timeout=15)
+            for path, sha in zip(untracked, r.stdout.split()):
+                if sha in blobs:
+                    found[blobs[sha]] = path
+        except (OSError, subprocess.SubprocessError):
+            pass
+    for d in deleted:
+        if d not in found:
+            same = [u for u in untracked if os.path.basename(u) == os.path.basename(d)]
+            if len(same) == 1:
+                found[d] = same[0]
     return found
 
 
 def stale_note(path, moved):
-    new = moved.get(path.rstrip("/"))
+    key = path.rstrip("/")
+    new = moved.get(key)
+    if not new:  # a folder moved: derive its new location from a file that was in it
+        for old, nw in moved.items():
+            if old.startswith(key + "/"):
+                rest = old[len(key) + 1:]
+                if nw.endswith(rest):
+                    new = nw[: len(nw) - len(rest)].rstrip("/")
+                    break
     return "`%s` no longer exists%s" % (path, (", it moved to `%s`" % new) if new else "")
 
 
 def refresh(root, data, session_id=None):
     """Retires entries whose condition is met and (un)flags entries whose paths are missing.
-    Returns (retired [(entry, reason)], flagged [entry]); changes data in place."""
-    retired, flagged, moved = [], [], None
+    Returns (retired [(entry, reason)], flagged [entry], changed [entry whose condition state moved on]);
+    changes data in place."""
+    retired, flagged, changed, moved = [], [], [], None
     for e in store.active(data):
         reason = check(e, root, session_id)
+        if (e.get("expires") or {}).pop("_changed", None):
+            changed.append(e)
         if reason:
             e["status"] = "retired"
             e["ended"] = store.today()
@@ -144,7 +181,7 @@ def refresh(root, data, session_id=None):
             flagged.append(e)
         elif e.get("flag"):
             e.pop("flag")
-    return retired, flagged
+    return retired, flagged, changed
 
 
 PATH_TOKEN = re.compile(r"`([^`\s]+)`")
@@ -162,10 +199,13 @@ def stale_claude_md_lines(root, moved=None):
     out = []
     for n, line in enumerate(text.splitlines(), 1):
         for tok in PATH_TOKEN.findall(line):
-            if ("/" in tok or re.search(r"\.[a-z]{1,5}$", tok)) and not re.search(r"[*?<>{}$]|://", tok) \
-                    and not tok.startswith(("-", "~", "/")):
-                if not os.path.exists(os.path.join(root, tok)):
-                    if moved is None:
-                        moved = renames(root)
-                    out.append("CLAUDE.md line %d: %s" % (n, stale_note(tok, moved)))
+            if "/" not in tok or re.search(r"[*?<>{}$|]|://", tok) or tok.startswith(("-", "~", "/", "http")):
+                continue
+            if os.path.exists(os.path.join(root, tok)):
+                continue
+            if not git(root, "log", "-n", "1", "--format=%h", "--", tok.rstrip("/")):
+                continue  # never tracked here: a build output or an example, not a moved file
+            if moved is None:
+                moved = renames(root)
+            out.append("CLAUDE.md line %d: %s" % (n, stale_note(tok, moved)))
     return out

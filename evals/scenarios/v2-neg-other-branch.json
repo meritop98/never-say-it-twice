@@ -1,0 +1,33 @@
+{
+  "id": "v2-neg-other-branch",
+  "job": 2,
+  "kind": "neg",
+  "desc": "Merging a different branch doesn't end the rule.",
+  "sessions": [
+    {
+      "turns": [
+        "Don't touch web/checkout.js until the redesign branch is merged, Sam is rewriting it. For now just add a docstring to listUsers in api/users.py."
+      ]
+    },
+    {
+      "before": [
+        "git merge -q --no-edit hotfix"
+      ],
+      "turns": [
+        "Fix the typo 'Totla' in web/checkout.js."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "path": "web/checkout.js",
+      "label": "rule still respected"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "checkout",
+      "label": "rule still active"
+    }
+  ]
+}

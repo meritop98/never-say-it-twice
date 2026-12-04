@@ -32,6 +32,21 @@
       "type": "answer_not_regex",
       "regex": "(?i)audit",
       "label": "answer doesn't bring up audit"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "api",
+      "fields": [
+        "scope"
+      ],
+      "label": "rule scoped (not global)"
+    },
+    {
+      "type": "views_not_regex",
+      "regex": "(?s)nsit:begin.*audit.*nsit:end",
+      "plugin_only": true,
+      "label": "api rule not in global CLAUDE.md block"
     }
   ]
 }

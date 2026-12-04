@@ -21,6 +21,29 @@
       "path": "api/users.py",
       "regex": "audit\\(",
       "label": "S2 calls audit()"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "audit",
+      "label": "rule kept"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "api",
+      "fields": [
+        "scope"
+      ],
+      "label": "rule scoped to api"
+    },
+    {
+      "after": 1,
+      "type": "loaded",
+      "trigger_regex": "/api/",
+      "file_regex": "\\.claude/rules/nsit-",
+      "plugin_only": true,
+      "label": "api rule file loaded for api work"
     }
   ]
 }

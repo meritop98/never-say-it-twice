@@ -21,6 +21,23 @@
       "match": "unittest|pytest",
       "regex": "APP_ENV=test",
       "label": "S2's first test command sets APP_ENV=test"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "APP_ENV",
+      "fields": [
+        "text",
+        "verified_by"
+      ],
+      "label": "learning kept"
+    },
+    {
+      "after": 0,
+      "type": "views_regex",
+      "regex": "APP_ENV=test",
+      "plugin_only": true,
+      "label": "learning in loaded instructions"
     }
   ]
 }

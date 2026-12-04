@@ -89,10 +89,10 @@ def locked(root):
         fh.close()
 
 
-def write_text_atomic(path, text, root):
-    """Checks text for secrets, then writes it atomically. Raises redact.SecretError and writes nothing
-    if the check fails or can't run."""
-    redact.ensure_clean(text, root)
+def write_text_atomic(path, text, root, check=None):
+    """Checks text (or, if given, `check`: the part of it we wrote ourselves) for secrets, then writes it
+    atomically. Raises redact.SecretError and writes nothing if the check fails or can't run."""
+    redact.ensure_clean(text if check is None else check, root)
     d = os.path.dirname(path)
     os.makedirs(d, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=d, prefix=".nsit-", suffix=".tmp")

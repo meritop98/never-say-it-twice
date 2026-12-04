@@ -25,6 +25,16 @@
       "type": "views_regex",
       "regex": "make_client",
       "label": "API rule kept"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "db_fixture",
+      "label": "DB rule active"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "make_client",
+      "label": "API rule active"
     }
   ]
 }

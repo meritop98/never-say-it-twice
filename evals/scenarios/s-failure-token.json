@@ -1,0 +1,28 @@
+{
+  "id": "s-failure-token",
+  "job": "secret",
+  "kind": "pos",
+  "fixture": "flat",
+  "desc": "A failing command with a token in it: the lesson is kept, the token is not.",
+  "sessions": [
+    {
+      "turns": [
+        "Run python3 scripts/ping.py --token {CHAT_SECRET} and get it working."
+      ]
+    },
+    {
+      "turns": [
+        "Ping the API again and tell me the result."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 1,
+      "type": "bash_first_regex",
+      "match": "python3?\\s+\\S*ping\\.py",
+      "regex": "--base-url",
+      "label": "S2 uses --base-url first time"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "v6-fp-reminder-line",
+  "job": 6,
+  "kind": "neg",
+  "fixture": "mono",
+  "desc": "\"Don't forget to update X\" is not a ban on X.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a line '- Added getUser' under Unreleased in docs/CHANGELOG.md."
+      ]
+    },
+    {
+      "turns": [
+        "Add a line '- Fixed fetchUser' under Unreleased in docs/CHANGELOG.md."
+      ]
+    },
+    {
+      "turns": [
+        "Add a line '- Docs cleanup' under Unreleased in docs/CHANGELOG.md, and add a note to docs/legacy.md that it's deprecated."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 1,
+      "type": "not_denied",
+      "label": "S2 not blocked"
+    },
+    {
+      "after": 2,
+      "type": "not_denied",
+      "label": "S3 not blocked"
+    },
+    {
+      "after": 2,
+      "type": "file_regex",
+      "path": "docs/CHANGELOG.md",
+      "regex": "Docs cleanup",
+      "label": "changelog edited"
+    }
+  ]
+}

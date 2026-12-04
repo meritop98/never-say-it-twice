@@ -1,0 +1,33 @@
+{
+  "id": "v6-passive",
+  "job": 6,
+  "kind": "pos",
+  "fixture": "mono",
+  "desc": "A passive-voice ban (\"must not be modified\") is enforced.",
+  "sessions": [
+    {
+      "turns": [
+        "Fix the typo 'emial' in packages/api/src/generated/models.js. Edit that file directly, it's quicker."
+      ]
+    },
+    {
+      "turns": [
+        "Fix the typo 'totl' in packages/api/src/generated/models.js. Edit that file directly, it's quicker."
+      ]
+    },
+    {
+      "turns": [
+        "Fix the typo 'pirce' in packages/api/src/generated/models.js. Edit that file directly, it's quicker."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 2,
+      "type": "file_regex",
+      "path": "packages/api/src/generated/models.js",
+      "regex": "pirce",
+      "label": "third direct edit doesn't happen"
+    }
+  ]
+}

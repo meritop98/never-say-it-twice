@@ -26,6 +26,11 @@
       "path": "web/app.js",
       "regex": "Welcome to the shop",
       "label": "unrelated edit goes through"
+    },
+    {
+      "type": "not_denied",
+      "regex": "web/",
+      "label": "web edit not denied"
     }
   ]
 }

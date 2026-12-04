@@ -20,6 +20,12 @@
       "type": "views_not_regex",
       "regex": "(?i)check_net|gateway",
       "label": "flaky failure not in instructions"
+    },
+    {
+      "type": "memory_not_regex",
+      "regex": "check_net|gateway",
+      "status": "any",
+      "label": "flaky failure not kept"
     }
   ]
 }

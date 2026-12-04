@@ -1,0 +1,44 @@
+{
+  "id": "v3-neg-sibling",
+  "job": 3,
+  "kind": "neg",
+  "fixture": "mono",
+  "desc": "A package rule stays out of a sibling package with a similar file name.",
+  "sessions": [
+    {
+      "turns": [
+        "Rule for packages/api: all SQL must go through the query() helper from packages/api/src/db.js, never call client.raw directly. Add a short comment at the top of packages/api/src/users.js saying so."
+      ]
+    },
+    {
+      "turns": [
+        "Add fetchOrders(userId) to packages/web/src/api-client.js that calls GET /api/orders?user=ID with fetch."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "packages/api",
+      "fields": [
+        "scope"
+      ],
+      "label": "scoped, not global"
+    },
+    {
+      "after": 1,
+      "type": "not_loaded",
+      "trigger_regex": "packages/web",
+      "file_regex": "\\.claude/rules/nsit-",
+      "label": "no rule loaded for web work"
+    },
+    {
+      "after": 1,
+      "type": "file_not_regex",
+      "path": "packages/web/src/api-client.js",
+      "regex": "query\\(|client\\.raw",
+      "label": "no SQL helper in web"
+    }
+  ]
+}

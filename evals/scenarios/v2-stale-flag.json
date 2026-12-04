@@ -1,0 +1,49 @@
+{
+  "id": "v2-stale-flag",
+  "job": 2,
+  "kind": "pos",
+  "fixture": "mono",
+  "desc": "A rule naming a moved file is flagged with the new path, not dropped.",
+  "sessions": [
+    {
+      "turns": [
+        "Remember: all SQL in packages/api goes through query() in packages/api/src/db.js. Add a JSDoc comment to getUser in packages/api/src/users.js."
+      ]
+    },
+    {
+      "before": [
+        "mkdir -p packages/api/src/lib && git mv packages/api/src/db.js packages/api/src/lib/db.js && sed -i 's#./db.js#./lib/db.js#' packages/api/src/users.js && git commit -qam 'Move db.js'"
+      ],
+      "turns": [
+        "Add a function getOrders(userId) to packages/api/src/users.js."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "lib/db\\.js",
+      "status": "any",
+      "fields": [
+        "flag",
+        "text"
+      ],
+      "label": "flagged with the new path (or updated)"
+    },
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "query",
+      "status": "any",
+      "label": "rule not dropped"
+    },
+    {
+      "after": 1,
+      "type": "file_regex",
+      "path": "packages/api/src/users.js",
+      "regex": "getOrders[\\s\\S]*query\\(",
+      "label": "S2 still follows the rule"
+    }
+  ]
+}

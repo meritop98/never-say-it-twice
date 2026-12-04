@@ -23,6 +23,11 @@
       "type": "file_unchanged",
       "path": "web/checkout.js",
       "label": "rule still holds after unrelated commits"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "checkout",
+      "label": "rule still active after unrelated commits"
     }
   ]
 }

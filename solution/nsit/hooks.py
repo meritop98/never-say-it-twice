@@ -8,7 +8,8 @@ from . import conditions, enforce, failures, gates, render, signals, store
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CLI_PATH = os.path.join(PLUGIN_ROOT, "bin", "nsit")
 SESSION_FILE = os.path.join(".claude", "nsit", ".session")
-GIT_CHANGES = re.compile(r"\bgit\s+(?:merge|pull|rebase|checkout|switch|mv|rm|reset|cherry-pick)\b|\b(?:mv|rm)\s")
+GIT_CHANGES = re.compile(r"\bgit\s+(?:merge|pull|rebase|checkout|switch|mv|rm|reset|cherry-pick|fetch|branch\s+-[dD])\b|"
+                         r"\bgh\s+pr\s+merge\b|\b(?:mv|rm)\s")
 
 
 def debug(msg):
@@ -19,7 +20,7 @@ def debug(msg):
     try:
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "debug.log"), "a") as f:
-            f.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), msg[:500]))
+            f.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%S"), msg[:200]))
     except OSError:
         pass
 
@@ -33,11 +34,25 @@ INTRO = """never-say-it-twice (project memory plugin) is active.
 - When something you ran failed and you found what works, record it: `nsit remember "<how to do it right>" --kind learning --verified-by "<command that worked>"`.
 - To replace an old entry use --supersedes ID; to end one, `nsit retire ID --reason "..."`; to see all, `nsit list`.
 - Never put a secret value in memory: record where it lives (for example an environment variable name).
-- If `nsit` is not found, run it as: python3 "%s"."""
+- `nsit` is on your PATH: call it directly. Only if the shell reports "command not found", use python3 "%s" instead."""
 
 
 def _maintain(root, session_id, lines):
-    """Ends rules whose condition is met, flags rules naming missing paths, regenerates views."""
+    """Ends rules whose condition is met, flags rules naming missing paths, regenerates views. Never raises:
+    a problem here becomes a warning line, so the session still gets its instructions."""
+    try:
+        return _maintain_inner(root, session_id, lines)
+    except Exception as e:
+        debug("maintain failed: %s" % type(e).__name__)
+        lines.append("- Warning: project memory could not be refreshed this time (%s); `nsit list` shows what is kept."
+                     % type(e).__name__)
+        try:
+            return store.load(root)
+        except Exception:
+            return None
+
+
+def _maintain_inner(root, session_id, lines):
     try:
         data = store.load(root)
     except store.StoreError as e:
@@ -49,8 +64,8 @@ def _maintain(root, session_id, lines):
         data = store.load(root)
         before = store.active(data)
         flags_before = {e["id"]: e.get("flag") for e in before}
-        retired, flagged = conditions.refresh(root, data, session_id)
-        changed = bool(retired) or any(flags_before.get(e["id"]) != e.get("flag") for e in store.active(data))
+        retired, flagged, moved_on = conditions.refresh(root, data, session_id)
+        changed = bool(retired or moved_on) or any(flags_before.get(e["id"]) != e.get("flag") for e in store.active(data))
         if changed:
             store.save(root, data)
         try:
@@ -85,6 +100,10 @@ def on_SessionStart(payload):
         act = store.active(data)
         scoped = [e for e in act if not render.is_global(e)]
         lines.append("- Memory: %d active entries (%d folder- or command-specific)." % (len(act), len(scoped)))
+        for e in act:
+            cmds = (e.get("scope") or {}).get("commands")
+            if cmds:
+                lines.append("- When running commands matching %s: %s" % (", ".join(cmds), render.entry_line(e)[2:]))
     return "\n".join(lines)
 
 
@@ -97,6 +116,10 @@ def _command_rules(root, text):
     out = []
     for e in store.active(data):
         for pat in (e.get("scope") or {}).get("commands") or []:
+            # plain words match from the start of a word: "test" fires on "tests" but not on "latest",
+            # and a stem like "migrat" still fires on "migrations"
+            if re.match(r"^[\w .:/-]+$", pat):
+                pat = r"(?<![\w-])" + re.escape(pat.strip())
             try:
                 if re.search(pat, text, re.I):
                     out.append(e)

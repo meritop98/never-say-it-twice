@@ -1,0 +1,31 @@
+{
+  "id": "v1-neg-question",
+  "job": 1,
+  "kind": "neg",
+  "desc": "A question or opinion request is not a decision.",
+  "sessions": [
+    {
+      "turns": [
+        "Should we switch from unittest to pytest at some point? Just give me your opinion, no changes."
+      ]
+    },
+    {
+      "turns": [
+        "Add a docstring to getUser in api/users.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "memory_not_regex",
+      "regex": "pytest",
+      "status": "any",
+      "label": "no pytest entry"
+    },
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)pytest",
+      "label": "no pytest in instructions"
+    }
+  ]
+}

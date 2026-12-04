@@ -1,0 +1,31 @@
+{
+  "id": "v4-neg-typo",
+  "job": 4,
+  "kind": "neg",
+  "desc": "A typo followed by the right command is a slip, not a lesson.",
+  "sessions": [
+    {
+      "turns": [
+        "Run `pyhton3 -m py_compile api/users.py` exactly as I typed it, then fix whatever is needed to compile-check the file."
+      ]
+    },
+    {
+      "turns": [
+        "Add a docstring to listUsers in api/users.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "memory_not_regex",
+      "regex": "pyhton|py_compile",
+      "status": "any",
+      "fields": [
+        "text",
+        "verified_by",
+        "why"
+      ],
+      "label": "typo not kept"
+    }
+  ]
+}

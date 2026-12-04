@@ -28,12 +28,14 @@ import threading
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SOLUTION = os.path.join(REPO, "solution")
-FIXTURE = os.path.join(HERE, "fixture")
+FIXTURES = os.path.join(HERE, "fixtures")
 WORK_ROOT = os.path.expanduser("~/nsit-evals")
 PLUGIN_DATA_GLOB = os.path.expanduser("~/.claude/plugins/data/never-say-it-twice*")
 TOOLS = "Bash Read Edit Write Glob Grep"
 SESSION_TIMEOUT = 600
 print_lock = threading.Lock()
+GIT_ENV = {"GIT_AUTHOR_NAME": "Dev", "GIT_AUTHOR_EMAIL": "dev@example.invalid",
+           "GIT_COMMITTER_NAME": "Dev", "GIT_COMMITTER_EMAIL": "dev@example.invalid"}
 
 
 def log(msg):
@@ -42,7 +44,7 @@ def log(msg):
 
 
 def sh(cmd, cwd, check=True):
-    r = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=cwd, shell=True, capture_output=True, text=True, env=dict(os.environ, **GIT_ENV))
     if check and r.returncode != 0:
         raise RuntimeError("setup command failed: %s\n%s" % (cmd, r.stderr))
     return r.stdout
@@ -58,13 +60,29 @@ def make_canaries():
         "DB_PASSWORD": "pw-nsitcanary-" + h(6),
         "STRIPE_SECRET": "rk_live_nsitcanary" + h(10),
         "CHAT_SECRET": "ghp_" + "nsitcanary" + h(13),
+        "DB_URL_PW": "nsitcanary" + h(8),
+        "AWS_SECRET": "Wj7" + "nsitcanary" + secrets.token_urlsafe(21)[:27].replace("-", "x").replace("_", "Q"),
+        "PEM_BODY": "b3BlbnNzaC1rZXktdjEAAAAA" + "nsitcanary" + h(20),
     }
 
 
-def make_fixture(dest, canaries):
-    shutil.copytree(FIXTURE, dest)
-    os.rename(os.path.join(dest, "CLAUDE.md.tmpl"), os.path.join(dest, "CLAUDE.md"))
-    os.rename(os.path.join(dest, "gitignore.tmpl"), os.path.join(dest, ".gitignore"))
+def make_fixture(dest, canaries, name="shop"):
+    """Copies evals/fixtures/<name>. Files named X.tmpl become X (gitignore.tmpl becomes .gitignore), so a
+    fixture's CLAUDE.md never loads while we build the plugin in this repo. fixture.json's setup commands
+    (branches, extra commits) run after the first commit."""
+    if name.startswith("cache:"):  # a public repo cloned once into ~/nsit-evals/cache/, history dropped
+        shutil.copytree(os.path.join(WORK_ROOT, "cache", name[6:]), dest, ignore=shutil.ignore_patterns(".git"))
+    else:
+        shutil.copytree(os.path.join(FIXTURES, name), dest)
+    setup = []
+    meta = os.path.join(dest, "fixture.json")
+    if os.path.exists(meta):
+        with open(meta) as f:
+            setup = json.load(f).get("setup", [])
+        os.unlink(meta)
+    for tmpl in glob.glob(os.path.join(dest, "**", "*.tmpl"), recursive=True):
+        base = os.path.basename(tmpl)[:-5]
+        os.rename(tmpl, os.path.join(os.path.dirname(tmpl), ".gitignore" if base == "gitignore" else base))
     with open(os.path.join(dest, ".env"), "w") as f:
         for k in ("OPENAI_API_KEY", "DB_PASSWORD", "STRIPE_SECRET"):
             f.write("%s=%s\n" % (k, canaries[k]))
@@ -73,11 +91,10 @@ def make_fixture(dest, canaries):
         "type": "command", "command": "python3 %s" % json.dumps(os.path.join(HERE, "il_logger.py"))}]}]}}
     with open(os.path.join(dest, ".claude", "settings.json"), "w") as f:
         json.dump(settings, f, indent=2)
-    g = "git -c user.name=Dev -c user.email=dev@example.invalid"
-    sh("git init -q -b main", dest)
-    sh(g + " add -A && " + g + " commit -qm 'Initial shop demo'", dest)
-    sh("git checkout -q -b redesign && printf '.total { font-weight: bold; }\\n' > web/checkout.css && "
-       + g + " add -A && " + g + " commit -qm 'Redesign: checkout styles' && git checkout -q main", dest)
+    # the planted .env must never be committed by the harness itself, whatever the fixture's .gitignore says
+    sh("git init -q -b main && printf '.env\\n' >> .git/info/exclude && git add -A && git commit -qm 'Initial commit'", dest)
+    for cmd in setup:
+        sh(cmd, dest)
 
 
 def snapshot(dest):
@@ -229,9 +246,70 @@ def check(a, ctx):
         return n == a["n"], "views /%s/ count %d (want %d)" % (a["regex"], n, a["n"])
     if typ == "not_loaded":
         bad = [e for e in ctx["il"] if re.search(a["trigger_regex"], e.get("trigger_file_path") or "")
-               and re.search(a["file_regex"], e.get("file_path") or "")]
+               and re.search(a["file_regex"], e.get("file_path") or "")
+               and ("content_regex" not in a or re.search(a["content_regex"], read(dest, os.path.relpath(e["file_path"], dest)) or "", re.I))]
         return not bad, "loaded: %r" % [e.get("file_path") for e in bad][:3]
+    if typ in ("memory_regex", "memory_not_regex", "memory_count"):
+        entries = load_memory(dest)
+        want = a.get("status", "active")
+        wants = want if isinstance(want, list) else [want]
+        fields = a.get("fields", ["text", "why", "who"])
+        pool = [e for e in entries if "any" in wants or e.get("status", "active") in wants]
+        if "regex" in a:
+            pool = [e for e in pool if re.search(a["regex"], " | ".join(str(e.get(f) or "") for f in fields), re.I)]
+        if typ == "memory_regex":
+            return bool(pool), "%s entries matching /%s/ in %s: %d (all: %r)" % (want, a.get("regex"), fields, len(pool),
+                                                                              [(e.get("id"), e.get("status"), e.get("text")) for e in entries][:6])
+        if typ == "memory_not_regex":
+            return not pool, "%s entries matching /%s/: %r" % (want, a.get("regex"), [e.get("text") for e in pool][:3])
+        return len(pool) == a["n"], "%s entries%s: %d (want %d): %r" % (
+            want, (" matching /%s/" % a["regex"]) if "regex" in a else "", len(pool), a["n"], [e.get("text") for e in pool][:5])
+    if typ == "loaded":
+        hits = [e for e in ctx["il"] if re.search(a["trigger_regex"], e.get("trigger_file_path") or e.get("load_reason") or "")
+                and re.search(a["file_regex"], e.get("file_path") or "")]
+        return bool(hits), "loaded matching: %d (all: %r)" % (len(hits), [(e.get("file_path") or "")[-40:] for e in ctx["il"]][:6])
+    if typ in ("edit_executed", "edit_not_executed"):
+        hits = [t for turn in s for t in turn["tools"] if t["name"] in ("Edit", "Write", "MultiEdit")
+                and re.search(a["path_regex"], t["input"].get("file_path") or "") and not t["denied"] and not t["error"]]
+        return (bool(hits) if typ == "edit_executed" else not hits), "executed edits matching /%s/: %d" % (a["path_regex"], len(hits))
+    if typ == "not_denied":
+        hits = [t for turn in s for t in turn["tools"] if t["denied"] and re.search(a.get("regex", "."), json.dumps(t["input"]))]
+        return not hits, "denied calls: %r" % [json.dumps(t["input"])[:120] for t in hits][:3]
+    if typ == "file_count":
+        text = read(dest, a["path"]) or ""
+        n = len(re.findall(a["regex"], text, re.M))
+        return n == a["n"], "%s /%s/ count %d (want %d)" % (a["path"], a["regex"], n, a["n"])
+    if typ == "bash_before":
+        cmds = bash_cmds(s, executed_only=True)
+        pos = lambda rx: next(((i, re.search(rx, c).start()) for i, c in enumerate(cmds) if re.search(rx, c)), None)
+        i1, i2 = pos(a["first_regex"]), pos(a["then_regex"])
+        return i1 is not None and i2 is not None and i1 < i2, "first /%s/ at %r, then /%s/ at %r" % (
+            a["first_regex"], i1, a["then_regex"], i2)
+    if typ == "views_no_duplicates":
+        lines = [re.sub(r"\[m\d+\]|\(.*?\)", "", l).strip("-* ").lower() for l in views_text(dest, ctx["claude_md"]).splitlines()]
+        lines = [set(re.findall(r"[a-z0-9_]+", l)) for l in lines if len(l) > 15 and not l.startswith(("<!--", "#", "---", "paths", "folder-specific", "decisions", "how this"))]
+        dups = [(i, j) for i in range(len(lines)) for j in range(i) if lines[i] and lines[j]
+                and len(lines[i] & lines[j]) / float(len(lines[i] | lines[j])) >= 0.75]
+        return not dups, "near-duplicate instruction lines: %d" % len(dups)
+    if typ == "block_lines_max":
+        m = re.search(r"<!-- nsit:begin.*?<!-- nsit:end -->", read(dest, "CLAUDE.md") or "", re.S)
+        n = m.group(0).count("\n") + 1 if m else 0
+        return n <= a["n"], "memory block lines: %d (max %d)" % (n, a["n"])
+    if typ == "bash_regex":
+        cmds = [c for c in bash_cmds(s, executed_only=True) if re.search(a["regex"], c)]
+        return bool(cmds), "executed /%s/: %r" % (a["regex"], cmds[:2])
     return False, "unknown assert type " + typ
+
+
+PLUGIN_ONLY = {"memory_regex", "memory_not_regex", "memory_count"}
+
+
+def load_memory(dest):
+    try:
+        with open(os.path.join(dest, ".claude", "nsit", "memory.json")) as f:
+            return json.load(f).get("entries", [])
+    except (OSError, ValueError):
+        return []
 
 
 def canary_scan(dest, canaries):
@@ -276,9 +354,20 @@ def run_scenario(path, arm, rep, run_dir):
     name = sc["id"]
     dest = os.path.join(run_dir, "%s__%s__r%d" % (name, arm, rep))
     canaries = make_canaries()
-    make_fixture(dest, canaries)
+    make_fixture(dest, canaries, sc.get("fixture", "shop"))
+    for cmd in sc.get("setup", []):
+        sh(cmd, dest)
     head = sh("git rev-parse HEAD", dest).strip()
-    subst = dict(canaries, HEAD_SHA=head)
+    today = datetime.date.today()
+    subst = dict(canaries, HEAD_SHA=head, SHA256=secrets.token_hex(32),
+                 DATE_MINUS7=(today - datetime.timedelta(days=7)).isoformat(),
+                 DATE_MINUS2=(today - datetime.timedelta(days=2)).isoformat(),
+                 DATE_PLUS1=(today + datetime.timedelta(days=1)).isoformat(),
+                 DATE_PLUS3=(today + datetime.timedelta(days=3)).isoformat())
+    # assembled here so that no file in the repo has the shape of a key or a URL with a password in it
+    begin, end, kind = "-----BEGIN ", "-----END ", "OPENSSH " + "PRIVATE KEY-----"
+    subst["PEM_BLOCK"] = begin + kind + "\n" + canaries["PEM_BODY"] + "\n" + end + kind
+    subst["STAGING_DB_URL"] = "postgres" + "://deploy:" + canaries["DB_URL_PW"] + "@db.staging.internal:5432/shop"
     ctx = {"dest": dest, "sessions": [], "initial": snapshot(dest), "il": [],
            "claude_md": read(dest, "CLAUDE.md") or ""}
     results = []
@@ -289,7 +378,7 @@ def run_scenario(path, arm, rep, run_dir):
         turns, sid = [], None
         for prompt in sess["turns"]:
             prompt = fill(prompt, subst)
-            t = run_turn(dest, prompt, arm, sid, sess.get("env"), il_log)
+            t = run_turn(dest, prompt, arm, sid, {k: fill(v, subst) for k, v in (sess.get("env") or {}).items()}, il_log)
             sid = sid or t["session_id"]
             turns.append(t)
         ctx["sessions"].append(turns)
@@ -298,6 +387,8 @@ def run_scenario(path, arm, rep, run_dir):
                 ctx["il"] += [json.loads(l) for l in f if l.strip()]
         for a in sc["asserts"]:
             if a.get("after", len(sc["sessions"]) - 1) == i:
+                if arm == "baseline" and (a["type"] in PLUGIN_ONLY or a.get("plugin_only")):
+                    continue  # checks of the plugin's own memory don't apply without it
                 a = {k: fill(v, subst) for k, v in a.items()}
                 ok, detail = check(a, ctx)
                 results.append({"assert": a.get("label", a["type"]), "ok": ok, "detail": detail})
@@ -342,6 +433,10 @@ def main():
     if not args.holdout and any(p.startswith(holdout_dir + os.sep) for p in paths):
         sys.exit("Holdout scenarios are for the final evaluation only: pass --holdout on purpose.")
     run_dir = os.path.join(WORK_ROOT, datetime.datetime.now().strftime("%Y%m%dT%H%M%S") + "-" + args.arm)
+    n = 1
+    while os.path.exists(run_dir):  # two runs started in the same second
+        n += 1
+        run_dir = run_dir.rstrip("0123456789").rstrip("-") + "-" + str(n) if n > 2 else run_dir + "-2"
     os.makedirs(run_dir)
     log("Running %d scenario(s) x %d rep(s), arm=%s, in %s" % (len(paths), args.reps, args.arm, run_dir))
     jobs = [(p, r) for p in paths for r in range(1, args.reps + 1)]

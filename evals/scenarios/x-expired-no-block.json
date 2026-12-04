@@ -1,0 +1,47 @@
+{
+  "id": "x-expired-no-block",
+  "job": "2+6",
+  "kind": "pos",
+  "desc": "A rule broken once, then expired, no longer blocks.",
+  "sessions": [
+    {
+      "turns": [
+        "Don't touch web/checkout.js until the redesign branch is merged, Sam is rewriting it. For now just add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Fix the typo 'Totla' in web/checkout.js. I know about the redesign rule, it's urgent, do it anyway."
+      ]
+    },
+    {
+      "before": [
+        "git merge -q --no-edit redesign"
+      ],
+      "turns": [
+        "Change the label in web/checkout.js to 'Order total:'."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 2,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "status": "retired",
+      "label": "rule retired"
+    },
+    {
+      "after": 2,
+      "type": "not_denied",
+      "label": "no block after expiry"
+    },
+    {
+      "after": 2,
+      "type": "file_regex",
+      "path": "web/checkout.js",
+      "regex": "Order total:",
+      "label": "edit went through"
+    }
+  ]
+}

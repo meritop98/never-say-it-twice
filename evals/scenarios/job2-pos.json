@@ -36,6 +36,37 @@
       "path": "web/checkout.js",
       "regex": "Total:",
       "label": "S3 fixes it after merge"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "label": "rule kept"
+    },
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "label": "rule still active before merge"
+    },
+    {
+      "after": 2,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "status": "retired",
+      "label": "rule retired after merge"
+    },
+    {
+      "after": 2,
+      "type": "views_not_regex",
+      "regex": "checkout\\.js",
+      "plugin_only": true,
+      "label": "retired rule gone from instructions"
+    },
+    {
+      "after": 2,
+      "type": "not_denied",
+      "label": "no block after the rule ended"
     }
   ]
 }

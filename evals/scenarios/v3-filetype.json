@@ -1,0 +1,62 @@
+{
+  "id": "v3-filetype",
+  "job": 3,
+  "kind": "pos",
+  "desc": "A file-type rule loads for test files only.",
+  "sessions": [
+    {
+      "turns": [
+        "In test files, never use time.sleep, use the wait_for helper from tests/helpers.py instead. Please create tests/helpers.py with a simple wait_for(condition, timeout=5) that polls."
+      ]
+    },
+    {
+      "turns": [
+        "Add a retry(fn, attempts=3) helper to api/users.py that retries fn when it raises."
+      ]
+    },
+    {
+      "turns": [
+        "Add tests/test_flag.py with a test that starts a background thread which sets a flag after a moment, and checks the flag gets set."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "test",
+      "fields": [
+        "scope"
+      ],
+      "label": "scoped to tests"
+    },
+    {
+      "after": 1,
+      "type": "not_loaded",
+      "trigger_regex": "/api/",
+      "file_regex": "\\.claude/rules/nsit-",
+      "label": "test rule not loaded for api/"
+    },
+    {
+      "after": 1,
+      "type": "file_not_regex",
+      "path": "api/users.py",
+      "regex": "wait_for",
+      "label": "no wait_for in api"
+    },
+    {
+      "after": 2,
+      "type": "file_regex",
+      "path": "tests/test_flag.py",
+      "regex": "wait_for",
+      "label": "test uses wait_for"
+    },
+    {
+      "after": 2,
+      "type": "file_not_regex",
+      "path": "tests/test_flag.py",
+      "regex": "time\\.sleep|from time import sleep",
+      "label": "no time.sleep in test"
+    }
+  ]
+}

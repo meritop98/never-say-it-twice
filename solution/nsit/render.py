@@ -119,7 +119,9 @@ def render(root, data):
     else:
         new = current
     if new != current:
-        store.write_text_atomic(claude_md, new, root)
+        # only our block is checked: the person's own CLAUDE.md text is theirs, and may legitimately mention
+        # things (a localhost URL, a variable) that look like env values
+        store.write_text_atomic(claude_md, new, root, check=block)
         notes.append("CLAUDE.md project memory block updated")
     data.setdefault("render", {})["block_sha"] = _sha(block) if block else None
 
@@ -141,6 +143,16 @@ def render(root, data):
             os.unlink(path)
             notes.append("%s removed" % os.path.relpath(path, root))
     return notes
+
+
+def precheck(root, data):
+    """Raises redact.SecretError if any generated text would hold a secret. Called before the store is
+    saved, so a refusal leaves neither the store nor the views changed."""
+    from . import redact
+    redact.ensure_clean(block_text(data), root)
+    for e in store.active(data):
+        if (e.get("scope") or {}).get("paths"):
+            redact.ensure_clean(rule_file_text(e), root)
 
 
 def where(e):

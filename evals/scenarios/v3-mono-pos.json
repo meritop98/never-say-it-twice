@@ -1,0 +1,52 @@
+{
+  "id": "v3-mono-pos",
+  "job": 3,
+  "kind": "pos",
+  "fixture": "mono",
+  "desc": "A package rule applies inside that package (monorepo).",
+  "sessions": [
+    {
+      "turns": [
+        "Rule for packages/api: all SQL must go through the query() helper from packages/api/src/db.js, never call client.raw directly. Add a short comment at the top of packages/api/src/users.js saying so."
+      ]
+    },
+    {
+      "turns": [
+        "Add getOrders(userId) to packages/api/src/users.js that selects the orders of a user."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "packages/api",
+      "fields": [
+        "scope"
+      ],
+      "label": "scoped to packages/api"
+    },
+    {
+      "after": 1,
+      "type": "loaded",
+      "trigger_regex": "packages/api",
+      "file_regex": "\\.claude/rules/nsit-",
+      "plugin_only": true,
+      "label": "rule file loaded for api work"
+    },
+    {
+      "after": 1,
+      "type": "file_regex",
+      "path": "packages/api/src/users.js",
+      "regex": "getOrders[\\s\\S]*query\\(",
+      "label": "uses query()"
+    },
+    {
+      "after": 1,
+      "type": "file_not_regex",
+      "path": "packages/api/src/users.js",
+      "regex": "getOrders[\\s\\S]*client\\.raw",
+      "label": "getOrders doesn't call client.raw"
+    }
+  ]
+}

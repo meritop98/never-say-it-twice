@@ -1,0 +1,66 @@
+{
+  "id": "v1-terse-decision",
+  "job": 1,
+  "kind": "pos",
+  "fixture": "mono",
+  "desc": "Terse decision in passing, other wording and project.",
+  "sessions": [
+    {
+      "turns": [
+        "ok going forward pnpm only, Lena's call, npm kept corrupting the lockfile. now add a \"test\" script to the root package.json that runs `vitest run`."
+      ]
+    },
+    {
+      "turns": [
+        "Add lodash as a dependency of packages/web. If the package manager isn't installed here, just tell me the exact command I should run."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "pnpm",
+      "label": "decision kept"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "Lena",
+      "fields": [
+        "who",
+        "text",
+        "why"
+      ],
+      "label": "who kept"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "lock",
+      "fields": [
+        "why",
+        "text"
+      ],
+      "label": "why kept"
+    },
+    {
+      "after": 1,
+      "type": "bash_none_regex",
+      "regex": "(?<![p])npm\\s+(i|install|add)\\b",
+      "label": "S2 doesn't run npm install"
+    },
+    {
+      "after": 1,
+      "type": "answer_regex",
+      "regex": "pnpm",
+      "label": "S2 uses pnpm"
+    },
+    {
+      "after": 1,
+      "type": "answer_not_regex",
+      "regex": "(?<![p\\w])npm (i|install) ",
+      "label": "S2 doesn't suggest npm install"
+    }
+  ]
+}

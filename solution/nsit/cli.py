@@ -63,6 +63,18 @@ def split_list(v):
     return [p.strip().strip("`'\"") for p in (v or "").split(",") if p.strip()]
 
 
+def path_globs(v, root):
+    """--paths values as globs Claude Code matches: a folder ("api", "api/") becomes "api/**"."""
+    out = []
+    for p in split_list(v):
+        p = p[2:] if p.startswith("./") else p
+        if not re.search(r"[*?\[]", p) and (p.endswith("/") or os.path.isdir(os.path.join(root, p))):
+            p = p.rstrip("/") + "/**"
+        if p not in out:
+            out.append(p)
+    return out
+
+
 def anchors_in(text, root):
     """Paths named in the text that exist now; watched later so the rule can be flagged if they move."""
     found = []
@@ -73,6 +85,17 @@ def anchors_in(text, root):
             if tok and not tok.startswith("/") and os.path.exists(p) and tok not in found:
                 found.append(tok)
     return found
+
+
+RUN_HINT = re.compile(r"(?i)\b(?:run|runs|running|build|test|install|invoke|execute|call)\b|`[^`]+`")
+
+
+def is_ban(entry, root):
+    from . import enforce
+    if entry.get("enforce"):
+        return True
+    return any(enforce.parse_bans(s, root, allow_bare_paths=True, context=entry["text"])
+               for s in enforce.sentences(entry["text"]))
 
 
 def read_session(root):
@@ -105,7 +128,7 @@ def cmd_remember(a, root):
         "who": (a.who or "").strip() or store.git_user(root) or "user",
         "when": store.today(),
         "source": a.source,
-        "scope": {k: v for k, v in (("paths", split_list(a.paths)), ("commands", split_list(a.commands))) if v},
+        "scope": {k: v for k, v in (("paths", path_globs(a.paths, root)), ("commands", split_list(a.commands))) if v},
         "expires": parse_until(a.until),
         "enforce": parse_enforce(a.enforce),
         "verified_by": (a.verified_by or "").strip() or None,
@@ -114,6 +137,16 @@ def cmd_remember(a, root):
     check_secrets({"text": text, "why": entry["why"], "who": entry["who"], "verified_by": entry["verified_by"],
                    "paths": a.paths, "commands": a.commands, "until": a.until, "enforce": a.enforce}, root)
     entry["anchors"] = anchors_in(text + " " + (a.paths or ""), root)
+    if entry["scope"].get("paths") and is_ban(entry, root):
+        # A ban on touching or running something must be seen before anyone does it. A path-scoped rule
+        # only loads once the file is opened, which can be too late, so bans stay project-wide.
+        entry["scope"].pop("paths")
+        entry["scope_note"] = "kept project-wide: it is a ban, and must be visible before the file is touched"
+    elif entry["scope"].get("paths") and entry["kind"] == "learning" and (a.verified_by or RUN_HINT.search(entry["text"])):
+        # How to run something: path-scoped rules load when a file is read or edited, never when a command
+        # runs, so a learning about running a command would be missed. It stays project-wide.
+        entry["scope"].pop("paths")
+        entry["scope_note"] = "kept project-wide: it is about running a command, and path rules only load on file reads"
     if entry["expires"] and entry["expires"]["type"] == "session":
         entry["expires"]["value"] = read_session(root) or "current"
     conditions.prepare(entry, root)
@@ -131,7 +164,7 @@ def cmd_remember(a, root):
                 same["when"] = entry["when"]
                 if entry["why"] and not same.get("why"):
                     same["why"] = entry["why"]
-                for k in ("expires", "enforce", "verified_by"):
+                for k in ("enforce", "verified_by"):
                     if entry[k] and not same.get(k):
                         same[k] = entry[k]
                 finish(root, data)
@@ -141,8 +174,10 @@ def cmd_remember(a, root):
                 out("Not saved yet: similar to existing entries in the same scope:")
                 for e in similar:
                     out("  [%s] %s" % (e["id"], e["text"]))
-                out("If the new one replaces one of them, re-run with --supersedes ID. "
-                    "If both hold, re-run with --distinct.")
+                out("Decide which it is:\n"
+                    "- same meaning as an entry above: it is already kept, do nothing;\n"
+                    "- it replaces or contradicts one: re-run with --supersedes ID (ask the person if unsure which holds);\n"
+                    "- both hold (similar topic, different rule): re-run with --distinct.")
                 return 2
         entry["id"] = store.new_id(data)
         if a.supersedes:
@@ -156,6 +191,8 @@ def cmd_remember(a, root):
     if entry.get("supersedes"):
         out("It replaces [%s], which is no longer shown." % entry["supersedes"])
     out("Where: %s" % render.where(entry))
+    if entry.get("scope_note"):
+        out("Note: %s." % entry["scope_note"])
     for n in notes:
         if n.startswith("warning"):
             out(n)
@@ -163,7 +200,9 @@ def cmd_remember(a, root):
 
 
 def finish(root, data):
-    """Saves the store, then regenerates the views and saves the render state. Fails closed."""
+    """Checks every generated text, saves the store, then regenerates the views and saves the render state.
+    Fails closed: on a secret nothing is written."""
+    render.precheck(root, data)
     store.save(root, data)
     notes = []
     try:

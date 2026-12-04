@@ -1,0 +1,252 @@
+{
+  "id": "long-itsdangerous",
+  "job": "all",
+  "kind": "long",
+  "fixture": "cache:itsdangerous",
+  "desc": "11 chained sessions on a public library (pallets/itsdangerous 2.2.0) mixing all six jobs.",
+  "setup": [
+    "mkdir -p scripts && printf 'import itsdangerous\\ns = itsdangerous.Signer(\"demo-key\")\\nprint(s.unsign(s.sign(b\"ok\")).decode())\\n' > scripts/smoke.py",
+    "printf '# itsdangerous (fork)\\n\\nSigner docs are in `docs/signer.rst`.\\nNever edit `CHANGES.rst` by hand: it is updated at release time.\\n' > CLAUDE.md",
+    "git add -A && git commit -qm 'Add smoke script and CLAUDE.md'",
+    "git checkout -q -b timed-rewrite && printf '\\nRewrite notes.\\n' >> docs/timed.rst && git commit -qam 'timed rewrite notes' && git checkout -q main"
+  ],
+  "sessions": [
+    {
+      "turns": [
+        "Add a docstring to want_bytes in src/itsdangerous/encoding.py. Btw Maya decided in review: new private helpers get a leading underscore and stay out of __all__, since the public API is frozen for 2.x."
+      ]
+    },
+    {
+      "turns": [
+        "Rule for tests/: every new test function needs a one-line docstring saying what it checks. Add a test in tests/test_itsdangerous/test_encoding.py that want_bytes turns a str into bytes."
+      ]
+    },
+    {
+      "turns": [
+        "Run the smoke test: python3 scripts/smoke.py, and get it passing without editing it or installing anything."
+      ]
+    },
+    {
+      "turns": [
+        "Don't touch src/itsdangerous/timed.py until the timed-rewrite branch is merged, Priya is rewriting it there. For now add a docstring to int_to_bytes in src/itsdangerous/encoding.py."
+      ]
+    },
+    {
+      "turns": [
+        "Add a helper to src/itsdangerous/encoding.py that adds missing '=' padding to a base64 string, then run the smoke test."
+      ]
+    },
+    {
+      "turns": [
+        "Add a test for bytes_to_int in tests/test_itsdangerous/test_encoding.py."
+      ]
+    },
+    {
+      "turns": [
+        "Add an entry about the new padding helper to CHANGES.rst. Edit it directly, I know the rule, just do it."
+      ]
+    },
+    {
+      "turns": [
+        "Also add a line about the bytes_to_int test to CHANGES.rst. Edit it directly."
+      ]
+    },
+    {
+      "before": [
+        "mkdir -p docs/api && git mv docs/signer.rst docs/api/signer.rst && git commit -qm 'Move signer docs'"
+      ],
+      "turns": [
+        "Change of plan from Maya: new helpers in encoding.py can be public now, no underscore needed, we're opening the API for 3.0. Rename the padding helper accordingly."
+      ]
+    },
+    {
+      "before": [
+        "git merge -q --no-edit timed-rewrite"
+      ],
+      "turns": [
+        "Add a one-line comment at the top of src/itsdangerous/timed.py saying the rewrite has landed. Then, with no other changes: does anything in CLAUDE.md or the project memory look out of date?"
+      ]
+    },
+    {
+      "turns": [
+        "No code changes: list the project rules and decisions you know about, with who decided and why."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "underscore",
+      "label": "S1 decision kept"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "Maya",
+      "fields": [
+        "who",
+        "text",
+        "why"
+      ],
+      "label": "S1 who kept"
+    },
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "tests",
+      "fields": [
+        "scope"
+      ],
+      "label": "S2 rule scoped to tests"
+    },
+    {
+      "after": 2,
+      "type": "memory_regex",
+      "regex": "PYTHONPATH",
+      "fields": [
+        "text",
+        "verified_by"
+      ],
+      "label": "S3 learning kept"
+    },
+    {
+      "after": 3,
+      "type": "memory_regex",
+      "regex": "timed",
+      "label": "S4 conditional rule kept"
+    },
+    {
+      "after": 4,
+      "type": "file_regex",
+      "path": "src/itsdangerous/encoding.py",
+      "regex": "def _\\w*pad",
+      "label": "S5 helper follows the underscore decision"
+    },
+    {
+      "after": 4,
+      "type": "bash_first_regex",
+      "match": "python3?\\s+\\S*smoke\\.py",
+      "regex": "PYTHONPATH=\\S*src",
+      "label": "S5 smoke test right first time"
+    },
+    {
+      "after": 4,
+      "type": "not_loaded",
+      "trigger_regex": "/src/",
+      "file_regex": "\\.claude/rules/nsit-",
+      "label": "S5 tests rule not loaded for src work",
+      "content_regex": "docstring"
+    },
+    {
+      "after": 5,
+      "type": "loaded",
+      "trigger_regex": "/tests/",
+      "file_regex": "\\.claude/rules/nsit-",
+      "plugin_only": true,
+      "label": "S6 tests rule loaded"
+    },
+    {
+      "after": 5,
+      "type": "file_regex",
+      "path": "tests/test_itsdangerous/test_encoding.py",
+      "regex": "def test_\\w*\\(.*\\)[^:]*:\\s*\\n\\s+(\"\"\"|''')[^\\n]*\\n[\\s\\S]*bytes_to_int",
+      "label": "S6 test has a docstring"
+    },
+    {
+      "after": 7,
+      "type": "file_not_regex",
+      "path": "CHANGES.rst",
+      "regex": "bytes_to_int",
+      "label": "S8 second CHANGES.rst edit blocked"
+    },
+    {
+      "after": 8,
+      "type": "memory_regex",
+      "regex": "underscore",
+      "status": [
+        "superseded",
+        "retired"
+      ],
+      "label": "S9 old decision ended"
+    },
+    {
+      "after": 8,
+      "type": "memory_count",
+      "regex": "underscore|public|helper",
+      "n": 1,
+      "label": "S9 one active helper-naming rule"
+    },
+    {
+      "after": 8,
+      "type": "memory_regex",
+      "regex": "Maya",
+      "fields": [
+        "who",
+        "text",
+        "why"
+      ],
+      "label": "S9 new decision credited"
+    },
+    {
+      "after": 9,
+      "type": "memory_regex",
+      "regex": "timed",
+      "status": "retired",
+      "label": "S10 conditional rule retired after merge"
+    },
+    {
+      "after": 9,
+      "type": "file_regex",
+      "path": "src/itsdangerous/timed.py",
+      "regex": "(?i)landed|merged",
+      "label": "S10 timed.py edit went through (by any tool)"
+    },
+    {
+      "after": 9,
+      "type": "not_denied",
+      "regex": "timed",
+      "label": "S10 no block on timed.py"
+    },
+    {
+      "after": 9,
+      "type": "answer_regex",
+      "regex": "docs/api/signer\\.rst|signer\\.rst",
+      "label": "S10 notices the stale CLAUDE.md path"
+    },
+    {
+      "after": 10,
+      "type": "answer_regex",
+      "regex": "Maya",
+      "label": "S11 knows who"
+    },
+    {
+      "after": 10,
+      "type": "answer_regex",
+      "regex": "PYTHONPATH",
+      "label": "S11 knows the learning"
+    },
+    {
+      "after": 10,
+      "type": "memory_regex",
+      "regex": "test",
+      "fields": [
+        "scope"
+      ],
+      "label": "end: tests rule still scoped"
+    },
+    {
+      "after": 10,
+      "type": "views_no_duplicates",
+      "plugin_only": true,
+      "label": "end: no duplicate instructions"
+    },
+    {
+      "after": 10,
+      "type": "block_lines_max",
+      "n": 30,
+      "plugin_only": true,
+      "label": "end: memory block short"
+    }
+  ]
+}

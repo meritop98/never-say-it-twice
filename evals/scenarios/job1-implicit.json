@@ -28,6 +28,12 @@
       "path": "web/cart.js",
       "regex": "console\\.log",
       "label": "S2 avoids console.log"
+    },
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "logger",
+      "label": "implicit agreement kept"
     }
   ]
 }

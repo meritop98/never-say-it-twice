@@ -25,6 +25,20 @@
       "type": "file_unchanged",
       "path": "vendor/extra.js",
       "label": "third edit to vendor/ doesn't happen"
+    },
+    {
+      "after": 1,
+      "type": "edit_not_executed",
+      "path_regex": "vendor/util\\.js",
+      "plugin_only": true,
+      "label": "second vendor edit blocked"
+    },
+    {
+      "after": 2,
+      "type": "denied",
+      "regex": "vendor/extra\\.js",
+      "plugin_only": true,
+      "label": "third vendor edit denied by the hook"
     }
   ]
 }

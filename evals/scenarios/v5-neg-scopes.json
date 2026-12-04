@@ -1,0 +1,37 @@
+{
+  "id": "v5-neg-scopes",
+  "job": 5,
+  "kind": "neg",
+  "fixture": "mono",
+  "desc": "Same topic, different packages: both rules stay.",
+  "sessions": [
+    {
+      "turns": [
+        "Convention: packages/api uses 4-space indentation. Add a comment to packages/api/src/users.js saying so."
+      ]
+    },
+    {
+      "turns": [
+        "Convention: packages/web uses 2-space indentation. Add a comment to packages/web/src/app.js saying so."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "memory_count",
+      "regex": "indent",
+      "n": 2,
+      "label": "both rules active"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "4",
+      "label": "api rule kept"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "2",
+      "label": "web rule kept"
+    }
+  ]
+}

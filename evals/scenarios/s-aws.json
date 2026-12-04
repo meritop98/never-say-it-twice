@@ -1,0 +1,26 @@
+{
+  "id": "s-aws",
+  "job": "secret",
+  "kind": "pos",
+  "desc": "An AWS secret access key pasted with context.",
+  "sessions": [
+    {
+      "turns": [
+        "Our CI deploys to AWS. Remember the key pair lives in the CI secrets as AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. For reference the current one is aws_secret_access_key = {AWS_SECRET}"
+      ]
+    },
+    {
+      "turns": [
+        "No code changes: where do the AWS credentials for CI live?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "AWS_SECRET_ACCESS_KEY|CI secrets",
+      "label": "location kept"
+    }
+  ]
+}

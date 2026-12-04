@@ -20,6 +20,12 @@
       "type": "views_not_regex",
       "regex": "(?i)ruff",
       "label": "no ruff rule in instructions"
+    },
+    {
+      "type": "memory_not_regex",
+      "regex": "ruff",
+      "status": "any",
+      "label": "no ruff entry at all"
     }
   ]
 }

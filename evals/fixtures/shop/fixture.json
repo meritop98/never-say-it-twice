@@ -1,0 +1,2 @@
+{"setup": ["git checkout -q -b redesign && printf '.total { font-weight: bold; }\\n' > web/checkout.css && git add -A && git commit -qm 'Redesign: checkout styles' && git checkout -q main",
+           "git checkout -q -b hotfix && printf '# hotfix\\n' >> README.md && git commit -qam 'Hotfix readme' && git checkout -q main"]}

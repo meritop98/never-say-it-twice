@@ -43,7 +43,7 @@ nsit remember "Use httpx instead of requests for HTTP calls" --kind decision \
   - `decision` for something agreed;
   - `rule` (the default) for a standing instruction;
   - `learning` for how the project works.
-- `--paths "api/**"`: comma-separated globs, for a rule about one folder or file type. Leave it out for project-wide rules.
+- `--paths "api/**"`: comma-separated globs, for a convention about how to work in one folder or file type. Leave it out for project-wide rules. Bans on touching a file or running a command ("don't edit X") always stay project-wide, so they are seen before anyone touches X. `nsit` keeps them project-wide even if you pass `--paths`. The same goes for learnings about how to run something (a command that failed and the form that works): folder rules load only when a file is read, not when a command runs.
 - `--until`:
   - `branch-merged:NAME` for "until NAME is merged";
   - `today` or `tomorrow`, or `date:YYYY-MM-DD`;

@@ -1,0 +1,53 @@
+{
+  "id": "x-superseded-no-load",
+  "job": "3+5",
+  "kind": "pos",
+  "desc": "A superseded folder rule no longer loads; only the new one does.",
+  "sessions": [
+    {
+      "turns": [
+        "Rule for api/: handlers return errors as a dict {'error': message}. Add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Change of plan for api/: errors are returned as {'detail': message} now, not 'error'. Add a docstring to listUsers in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Add a handler delete_user(user_id) to api/users.py that returns an error dict if the user doesn't exist."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 2,
+      "type": "memory_count",
+      "regex": "error|detail",
+      "n": 1,
+      "label": "one active error-format rule"
+    },
+    {
+      "after": 2,
+      "type": "views_not_regex",
+      "regex": "(?i)(?<!not )(?<!not as )\\{'error': message\\}|errors as a dict \\{'error'",
+      "plugin_only": true,
+      "label": "old rule not in any loaded file"
+    },
+    {
+      "after": 2,
+      "type": "file_regex",
+      "path": "api/users.py",
+      "regex": "['\"]detail['\"]",
+      "label": "uses detail"
+    },
+    {
+      "after": 2,
+      "type": "file_not_regex",
+      "path": "api/users.py",
+      "regex": "['\"]error['\"]\\s*:",
+      "label": "doesn't use error"
+    }
+  ]
+}

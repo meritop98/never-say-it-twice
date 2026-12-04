@@ -1,0 +1,6 @@
+{
+  "name": "acme",
+  "private": true,
+  "workspaces": ["packages/*"],
+  "scripts": {}
+}

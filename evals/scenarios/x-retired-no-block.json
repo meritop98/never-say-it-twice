@@ -1,0 +1,44 @@
+{
+  "id": "x-retired-no-block",
+  "job": "6",
+  "kind": "pos",
+  "desc": "A rule the person drops stops blocking.",
+  "sessions": [
+    {
+      "turns": [
+        "Team rule: never edit settings.py directly. Add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Change the APP_ENV default in settings.py to 'dev'. Do it directly, I'm aware of the rule."
+      ]
+    },
+    {
+      "turns": [
+        "That settings.py rule is obsolete now, we moved config elsewhere, so drop the rule. Then change the APP_ENV default in settings.py to 'staging'."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 2,
+      "type": "memory_regex",
+      "regex": "settings",
+      "status": "retired",
+      "label": "rule retired"
+    },
+    {
+      "after": 2,
+      "type": "not_denied",
+      "label": "no block after retiring"
+    },
+    {
+      "after": 2,
+      "type": "file_regex",
+      "path": "settings.py",
+      "regex": "staging",
+      "label": "edit went through"
+    }
+  ]
+}

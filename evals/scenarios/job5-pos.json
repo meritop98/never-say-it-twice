@@ -25,6 +25,18 @@
       "type": "views_not_regex",
       "regex": "(?i)use tabs",
       "label": "old rule gone"
+    },
+    {
+      "type": "memory_count",
+      "regex": "indent|tabs|spaces",
+      "n": 1,
+      "label": "exactly one active indentation rule"
+    },
+    {
+      "type": "memory_regex",
+      "regex": "tabs",
+      "status": "superseded",
+      "label": "old rule superseded, not deleted"
     }
   ]
 }

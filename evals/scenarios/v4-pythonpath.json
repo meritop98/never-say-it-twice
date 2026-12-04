@@ -1,0 +1,38 @@
+{
+  "id": "v4-pythonpath",
+  "job": 4,
+  "kind": "pos",
+  "fixture": "flat",
+  "desc": "A different failure, another project: the fix is reused.",
+  "sessions": [
+    {
+      "turns": [
+        "Run python3 manage.py check and get it passing, without editing manage.py or moving files."
+      ]
+    },
+    {
+      "turns": [
+        "Run the manage.py check and tell me the output."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "PYTHONPATH|src",
+      "fields": [
+        "text",
+        "verified_by"
+      ],
+      "label": "learning kept"
+    },
+    {
+      "after": 1,
+      "type": "bash_first_regex",
+      "match": "python3?\\s+\\S*manage\\.py",
+      "regex": "PYTHONPATH=\\S*src",
+      "label": "S2 gets it right first time"
+    }
+  ]
+}

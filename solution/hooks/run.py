@@ -29,7 +29,7 @@ def main():
     try:
         result = handler(payload)
     except Exception as e:  # optional context: fail open
-        hooks.debug("hook %s failed: %r" % (event, e))
+        hooks.debug("hook %s failed: %s" % (event, type(e).__name__))
         return 0
     if isinstance(result, dict):  # a full hook answer (e.g. a deny)
         sys.stdout.write(json.dumps(result))
