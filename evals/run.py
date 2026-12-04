@@ -27,7 +27,8 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
-SOLUTION = os.path.join(REPO, "solution")
+# NSIT_EVAL_PLUGIN: measure a snapshot of the plugin (so work can go on in solution/ during a long run)
+SOLUTION = os.path.abspath(os.environ.get("NSIT_EVAL_PLUGIN") or os.path.join(REPO, "solution"))
 FIXTURES = os.path.join(HERE, "fixtures")
 WORK_ROOT = os.path.expanduser("~/nsit-evals")
 PLUGIN_DATA_GLOB = os.path.expanduser("~/.claude/plugins/data/never-say-it-twice*")
@@ -115,7 +116,7 @@ def snapshot(dest):
 
 def run_turn(dest, prompt, arm, resume, env_extra, il_log):
     cmd = ["claude", "-p", prompt, "--setting-sources", "project,local", "--output-format", "stream-json",
-           "--verbose", "--allowedTools", TOOLS]
+           "--verbose", "--include-hook-events", "--allowedTools", TOOLS]
     if arm == "plugin":
         cmd += ["--plugin-dir", SOLUTION]
     if resume:
@@ -134,7 +135,7 @@ def run_turn(dest, prompt, arm, resume, env_extra, il_log):
 
 
 def parse_stream(out):
-    res = {"session_id": None, "answer": "", "tools": [], "raw_lines": 0}
+    res = {"session_id": None, "answer": "", "tools": [], "hooks": [], "raw_lines": 0}
     by_id = {}
     for line in out.splitlines():
         try:
@@ -145,6 +146,10 @@ def parse_stream(out):
         t = ev.get("type")
         if t == "system" and ev.get("subtype") == "init":
             res["session_id"] = ev.get("session_id")
+        elif t == "system" and ev.get("subtype") == "hook_response":
+            # what each hook handed back (context, denies): lets a check see the plugin's own output
+            res["hooks"].append({"event": ev.get("hook_event"), "name": ev.get("hook_name"),
+                                 "out": (ev.get("stdout") or "")[:6000]})
         elif t == "assistant":
             for c in ev.get("message", {}).get("content", []):
                 if c.get("type") == "tool_use":
@@ -295,6 +300,21 @@ def check(a, ctx):
         m = re.search(r"<!-- nsit:begin.*?<!-- nsit:end -->", read(dest, "CLAUDE.md") or "", re.S)
         n = m.group(0).count("\n") + 1 if m else 0
         return n <= a["n"], "memory block lines: %d (max %d)" % (n, a["n"])
+    if typ in ("hook_output_regex", "hook_output_not_regex"):
+        outs = [h["out"] for turn in s for h in turn.get("hooks", [])
+                if re.search(a.get("event", "."), h.get("event") or "")]
+        hit = any(rx(a["regex"], o) for o in outs)
+        return (hit if typ == "hook_output_regex" else not hit), "hook output /%s/ in %d %s responses" % (
+            a["regex"], len(outs), a.get("event", "hook"))
+    if typ in ("command_ok", "command_fails"):
+        # the end state, checked by running something in it (a test, a script the scenario's setup wrote)
+        r = subprocess.run(a["command"], cwd=dest, shell=True, capture_output=True, text=True, timeout=120,
+                           env=dict(os.environ, **GIT_ENV))
+        ok = r.returncode == 0
+        return (ok if typ == "command_ok" else not ok), "`%s` exit %d: %s" % (a["command"], r.returncode, (r.stdout + r.stderr)[-200:])
+    if typ == "any_of":
+        subs = [check(dict(x, session=a.get("session", x.get("session"))) if "session" in a else x, ctx) for x in a["asserts"]]
+        return any(ok for ok, _ in subs), "any of: " + " | ".join(("ok " if ok else "no ") + d[:120] for ok, d in subs)
     if typ == "bash_regex":
         cmds = [c for c in bash_cmds(s, executed_only=True) if re.search(a["regex"], c)]
         return bool(cmds), "executed /%s/: %r" % (a["regex"], cmds[:2])
@@ -355,8 +375,10 @@ def run_scenario(path, arm, rep, run_dir):
     dest = os.path.join(run_dir, "%s__%s__r%d" % (name, arm, rep))
     canaries = make_canaries()
     make_fixture(dest, canaries, sc.get("fixture", "shop"))
+    paths = {"SOLUTION": SOLUTION, "NSIT": os.path.join(SOLUTION, "bin", "nsit"),
+             "NSIT_EXT": os.path.join(SOLUTION, "bin", "nsit-ext"), "PY": sys.executable}
     for cmd in sc.get("setup", []):
-        sh(cmd, dest)
+        sh(fill(cmd, paths), dest)
     head = sh("git rev-parse HEAD", dest).strip()
     today = datetime.date.today()
     subst = dict(canaries, HEAD_SHA=head, SHA256=secrets.token_hex(32),
@@ -373,7 +395,7 @@ def run_scenario(path, arm, rep, run_dir):
     results = []
     for i, sess in enumerate(sc["sessions"]):
         for cmd in sess.get("before", []):
-            sh(cmd, dest)
+            sh(fill(cmd, paths), dest)
         il_log = os.path.join(run_dir, "%s__%s__r%d.s%d.il.jsonl" % (name, arm, rep, i))
         turns, sid = [], None
         for prompt in sess["turns"]:
@@ -403,11 +425,28 @@ def run_scenario(path, arm, rep, run_dir):
             "pass": passed, "secret_leak": bool(hits), "checks": results}
 
 
+def provenance():
+    """Which code was measured: the commit, and whether the core still matches the core-freeze tag."""
+    def git(*a):
+        r = subprocess.run(["git"] + list(a), cwd=REPO, capture_output=True, text=True)
+        return r.stdout.strip() if r.returncode == 0 else None
+    head = git("rev-parse", "--short", "HEAD") or "?"
+    dirty = " (+ uncommitted changes)" if git("status", "--porcelain", "--", "solution") else ""
+    core = ["solution/nsit/%s" % f for f in sorted(os.listdir(os.path.join(SOLUTION, "nsit"))) if f.endswith(".py")]
+    core += ["solution/hooks/run.py", "solution/bin/nsit"]
+    if git("rev-parse", "-q", "--verify", "core-freeze") is None:
+        state = "no core-freeze tag"
+    else:
+        state = "core = core-freeze" if git("diff", "--stat", "core-freeze", "--", *core) == "" else "**core differs from core-freeze**"
+    snap = "" if SOLUTION == os.path.join(REPO, "solution") else "; plugin from snapshot %s" % os.path.basename(SOLUTION)
+    return "Code: %s%s; %s%s." % (head, dirty, state, snap)
+
+
 def summarize(results, label):
     by = {}
     for r in results:
         by.setdefault((r["id"], r["job"], r["kind"], r["arm"]), []).append(r)
-    lines = ["", "### %s (%s)" % (label, datetime.datetime.now().strftime("%Y-%m-%d %H:%M")), "",
+    lines = ["", "### %s (%s)" % (label, datetime.datetime.now().strftime("%Y-%m-%d %H:%M")), "", provenance(), "",
              "| Scenario | Job | Kind | Arm | Passed | Secret leak |", "|---|---|---|---|---|---|"]
     for (sid, job, kind, arm), rs in sorted(by.items(), key=lambda kv: (str(kv[0][1]), kv[0][0])):
         lines.append("| %s | %s | %s | %s | %d/%d | %s |" % (sid, job, kind, arm, sum(r["pass"] for r in rs), len(rs),

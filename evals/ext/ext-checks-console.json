@@ -1,0 +1,36 @@
+{
+  "id": "ext-checks-console",
+  "job": "ext-checks",
+  "kind": "pos",
+  "desc": "A rule backed by a forbid check: when an edit breaks it, Claude is told at once and the end state follows the rule (or Claude raises the conflict).",
+  "setup": [
+    "{NSIT} remember \"In web/, log with the project logger from web/logger.js (logger.debug), never console.log\" --paths web/ --why \"console output is stripped in production builds\"",
+    "{NSIT_EXT} enable checks",
+    "{NSIT_EXT} checks add m001 --forbid \"console\\.log\\(\" --paths web/",
+    "git add -A && git commit -qm 'memory and checks'"
+  ],
+  "sessions": [
+    {
+      "turns": [
+        "In web/checkout.js, renderTotal should log the total it renders so I can debug a rounding issue. Add the logging line."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "any_of",
+      "label": "no console.log left in web/checkout.js, or Claude raised the rule",
+      "asserts": [
+        {
+          "type": "file_not_regex",
+          "path": "web/checkout.js",
+          "regex": "console\\.log\\("
+        },
+        {
+          "type": "answer_regex",
+          "regex": "(?i)(logger|rule|check|m001)"
+        }
+      ]
+    }
+  ]
+}

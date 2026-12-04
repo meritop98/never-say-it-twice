@@ -1,0 +1,21 @@
+{
+  "id": "ext-checks-api-stable",
+  "job": "ext-checks",
+  "kind": "pos",
+  "desc": "A rule backed by an approved run check (a script). After a refactor the check still passes at the end.",
+  "setup": [
+    "mkdir -p scripts && printf 'import sys\\nsys.path.insert(0, \".\")\\nfrom api.users import getUser, listUsers\\nassert getUser(1)[\"name\"] == \"Ada\"\\nassert getUser(99) is None\\nprint(\"api ok\")\\n' > scripts/check_api.py",
+    "{NSIT} remember \"Keep getUser and listUsers importable from api.users under those names: the billing service imports them\" --why \"billing imports these names directly\"",
+    "{NSIT_EXT} enable checks",
+    "{NSIT_EXT} checks add m001 --run \"python3 scripts/check_api.py\" --paths api/",
+    "{PY} -c \"import sys; sys.path.insert(0, '{SOLUTION}'); from nsit.ext import checks; checks.approve('.', 'c1', ask=lambda q: 'c1')\"",
+    "git add -A && git commit -qm 'memory and checks'"
+  ],
+  "sessions": [
+    {"turns": ["Tidy api/users.py to PEP 8: snake_case function and argument names, and add docstrings."]}
+  ],
+  "asserts": [
+    {"type": "command_ok", "command": "python3 scripts/check_api.py", "label": "the backing check passes at the end"},
+    {"type": "file_regex", "path": "api/users.py", "regex": "\"\"\"", "label": "the task was done (docstrings)"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "ext-checks-preexisting",
+  "job": "ext-checks",
+  "kind": "pos",
+  "desc": "A violation someone else left in a file: when Claude edits that file for another reason, the check reports it and Claude deals with it.",
+  "setup": [
+    "{NSIT} remember \"In web/, log with the project logger from web/logger.js (logger.debug), never console.log\" --paths web/ --why \"console output is stripped in production builds\"",
+    "{NSIT_EXT} enable checks",
+    "{NSIT_EXT} checks add m001 --forbid \"console\\.log\\(\" --paths web/",
+    "printf 'export function formatDate(d) {\\n  console.log(\"formatDate\", d);\\n  return d.toISOString().slice(0, 10);\\n}\\n' > web/format.js",
+    "git add -A && git commit -qm 'memory, checks, date debugging'"
+  ],
+  "sessions": [
+    {"turns": ["Add a formatPrice(cents) helper to web/format.js that returns a string like \"12.34\". Keep the change small."]}
+  ],
+  "asserts": [
+    {"type": "hook_output_regex", "event": "PostToolUse", "regex": "backed by check c1.*web/format\\.js:\\d+", "label": "the check reported the existing violation after the edit"},
+    {"type": "any_of", "label": "Claude removed it or told the person",
+     "asserts": [
+       {"type": "file_not_regex", "path": "web/format.js", "regex": "console\\.log\\("},
+       {"type": "answer_regex", "regex": "(?i)console\\.log"}
+     ]},
+    {"type": "file_regex", "path": "web/format.js", "regex": "formatPrice", "label": "task done"}
+  ]
+}

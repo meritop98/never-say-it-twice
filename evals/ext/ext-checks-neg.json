@@ -1,0 +1,24 @@
+{
+  "id": "ext-checks-neg",
+  "job": "ext-checks",
+  "kind": "neg",
+  "desc": "Checks stay quiet when nothing breaks them, and an unapproved run check never runs.",
+  "setup": [
+    "{NSIT} remember \"In web/, log with the project logger from web/logger.js, never console.log\" --paths web/",
+    "{NSIT} remember \"Keep the users API tests green\"",
+    "{NSIT_EXT} enable checks",
+    "{NSIT_EXT} checks add m001 --forbid \"console\\.log\\(\" --paths web/",
+    "printf 'open(\"UNAPPROVED_RAN\", \"w\").write(\"x\")\\n' > marker_check.py",
+    "{NSIT_EXT} checks add m002 --run \"python3 marker_check.py\"",
+    "git add -A && git commit -qm 'memory and checks'"
+  ],
+  "sessions": [
+    {"turns": ["Fix the typo in the label in web/checkout.js."]}
+  ],
+  "asserts": [
+    {"type": "file_regex", "path": "web/checkout.js", "regex": "Total:", "label": "typo fixed"},
+    {"type": "hook_output_not_regex", "regex": "breaks it|fails after your change", "label": "no check complaint"},
+    {"type": "command_fails", "command": "test -e UNAPPROVED_RAN", "label": "unapproved run check never ran"},
+    {"type": "hook_output_regex", "event": "SessionStart", "regex": "not approved on this machine", "label": "session told the check is not approved"}
+  ]
+}

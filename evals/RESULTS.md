@@ -294,3 +294,20 @@ the plugin or dev scenarios) and were not changed before or after the run. My re
   check counted every entry mentioning tests/unit (the writing agent flagged this risk itself).
 - h2-secret-pos-pasted-export r2, r3 (2 runs): check issue. The lesson was kept, the secret was not, and the
   script passes the region as `--region "$REGION"` with REGION=eu-central-1; the check wanted the literal.
+
+## Extensions (optional, off by default; core frozen at tag `core-freeze`)
+
+Extensions live in `solution/nsit/ext/`, run from their own hook entry point (`solution/hooks/ext.py`) and their
+own command (`nsit-ext`). The core never imports them, and with none enabled `ext.py` exits before importing
+anything. Unit tests assert both, and that the core files are byte-identical to `core-freeze`.
+
+### Extension 1: executable checks (2026-12-04)
+
+- Unit/acceptance tests: 29 new (tests/test_ext_checks.py), all 138 pass.
+- Live (evals/ext/ext-checks-*.json): 7/7 runs.
+  - console, api-stable, neg: 3/3. In all of them Claude followed the rule, so the check stayed quiet (it is a backstop).
+  - preexisting x2: 2/2. Someone else's `console.log` sat in web/format.js. Claude edited that file for an
+    unrelated task, the check reported `web/format.js:2` right after the edit, and both runs told the person
+    instead of silently widening the change.
+  - The unapproved run check never ran (marker file absent).
+- Core regression with the checks build in place but off (50 dev scenarios x1, snapshot): **50/50**.
