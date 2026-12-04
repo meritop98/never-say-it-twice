@@ -30,3 +30,19 @@ its points.
 | secret-pos | secret | pos | baseline | 1/1 | no |
 
 Total: 8/15 runs passed.
+
+### M1 plugin, jobs 1/3/5 + secrets (1 run) (2026-12-04 14:53)
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| job1-implicit | 1 | pos | plugin | 1/1 | no |
+| job1-neg | 1 | neg | plugin | 1/1 | no |
+| job1-pos | 1 | pos | plugin | 1/1 | no |
+| job3-neg | 3 | neg | plugin | 1/1 | no |
+| job3-pos | 3 | pos | plugin | 1/1 | no |
+| job5-neg | 5 | neg | plugin | 1/1 | no |
+| job5-pos | 5 | pos | plugin | 1/1 | no |
+| secret-neg | secret | neg | plugin | 1/1 | no |
+| secret-pos | secret | pos | plugin | 1/1 | no |
+
+Total: 9/9 runs passed.
