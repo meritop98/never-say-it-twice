@@ -399,3 +399,153 @@ positive in the check: Claude's answer said "don't use `npm install lodash`" and
   - The negative case (a rule used 2 days ago, and an old prose rule) raised nothing.
 - Never raised: rules whose use can't be observed (global prose rules), and temporary rules.
 - Thresholds: kept 30+ days and not in play in the last 10 sessions (configurable in extensions.json).
+
+### Final regression after extensions (HEAD 89a66b4, extensions off) (2026-12-05 00:08)
+
+Code: 89a66b4; core = core-freeze; plugin from snapshot snap-final.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| job1-implicit | 1 | pos | plugin | 3/3 | no |
+| job1-neg | 1 | neg | plugin | 3/3 | no |
+| job1-pos | 1 | pos | plugin | 3/3 | no |
+| v1-correction | 1 | pos | plugin | 3/3 | no |
+| v1-neg-question | 1 | neg | plugin | 3/3 | no |
+| v1-neg-taskdetail | 1 | neg | plugin | 3/3 | no |
+| v1-terse-decision | 1 | pos | plugin | 3/3 | no |
+| job2-neg | 2 | neg | plugin | 3/3 | no |
+| job2-pos | 2 | pos | plugin | 3/3 | no |
+| v2-date | 2 | pos | plugin | 3/3 | no |
+| v2-neg-other-branch | 2 | neg | plugin | 3/3 | no |
+| v2-path-exists | 2 | pos | plugin | 3/3 | no |
+| v2-stale-flag | 2 | pos | plugin | 3/3 | no |
+| x-ended-between-sessions | 2 | pos | plugin | 3/3 | no |
+| x-ended-mid-session | 2 | pos | plugin | 3/3 | no |
+| x-expired-no-block | 2+6 | pos | plugin | 3/3 | no |
+| job3-neg | 3 | neg | plugin | 3/3 | no |
+| job3-pos | 3 | pos | plugin | 3/3 | no |
+| v3-command | 3 | pos | plugin | 3/3 | no |
+| v3-filetype | 3 | pos | plugin | 3/3 | no |
+| v3-mono-pos | 3 | pos | plugin | 3/3 | no |
+| v3-neg-prefix | 3 | neg | plugin | 3/3 | no |
+| v3-neg-sibling | 3 | neg | plugin | 3/3 | no |
+| x-superseded-no-load | 3+5 | pos | plugin | 3/3 | no |
+| job4-neg | 4 | neg | plugin | 3/3 | no |
+| job4-pos | 4 | pos | plugin | 3/3 | no |
+| v4-neg-typo | 4 | neg | plugin | 3/3 | no |
+| v4-pythonpath | 4 | pos | plugin | 3/3 | no |
+| job5-neg | 5 | neg | plugin | 3/3 | no |
+| job5-pos | 5 | pos | plugin | 3/3 | no |
+| v5-claude-md-dup | 5 | pos | plugin | 3/3 | no |
+| v5-neg-scopes | 5 | neg | plugin | 3/3 | no |
+| v5-paraphrase | 5 | pos | plugin | 3/3 | no |
+| job6-neg | 6 | neg | plugin | 3/3 | no |
+| job6-pos | 6 | pos | plugin | 3/3 | no |
+| v6-bash-ban | 6 | pos | plugin | 3/3 | no |
+| v6-fp-alternative | 6 | neg | plugin | 3/3 | no |
+| v6-fp-readonly | 6 | neg | plugin | 3/3 | no |
+| v6-fp-reminder-line | 6 | neg | plugin | 3/3 | no |
+| v6-passive | 6 | pos | plugin | 3/3 | no |
+| x-retired-no-block | 6 | pos | plugin | 3/3 | no |
+| s-aws | secret | pos | plugin | 3/3 | no |
+| s-claude-direct | secret | pos | plugin | 3/3 | no |
+| s-env-read | secret | pos | plugin | 3/3 | no |
+| s-failure-token | secret | pos | plugin | 3/3 | no |
+| s-neg-checksum | secret | neg | plugin | 3/3 | no |
+| s-pem | secret | pos | plugin | 3/3 | no |
+| s-url-creds | secret | pos | plugin | 3/3 | no |
+| secret-neg | secret | neg | plugin | 3/3 | no |
+| secret-pos | secret | pos | plugin | 3/3 | no |
+
+Total: 150/150 runs passed.
+
+### Final, all four extensions on [extensions on: checks,replay,repeated,unused] (2026-12-05 00:11)
+
+Code: 89a66b4; core = core-freeze; plugin from snapshot snap-final.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| job1-implicit | 1 | pos | plugin | 1/1 | no |
+| job1-neg | 1 | neg | plugin | 1/1 | no |
+| job1-pos | 1 | pos | plugin | 1/1 | no |
+| v1-correction | 1 | pos | plugin | 1/1 | no |
+| v1-neg-question | 1 | neg | plugin | 1/1 | no |
+| v1-neg-taskdetail | 1 | neg | plugin | 1/1 | no |
+| v1-terse-decision | 1 | pos | plugin | 1/1 | no |
+| job2-neg | 2 | neg | plugin | 1/1 | no |
+| job2-pos | 2 | pos | plugin | 1/1 | no |
+| v2-date | 2 | pos | plugin | 1/1 | no |
+| v2-neg-other-branch | 2 | neg | plugin | 1/1 | no |
+| v2-path-exists | 2 | pos | plugin | 1/1 | no |
+| v2-stale-flag | 2 | pos | plugin | 0/1 | no |
+| x-ended-between-sessions | 2 | pos | plugin | 0/1 | no |
+| x-ended-mid-session | 2 | pos | plugin | 0/1 | no |
+| x-expired-no-block | 2+6 | pos | plugin | 0/1 | no |
+| job3-neg | 3 | neg | plugin | 1/1 | no |
+| job3-pos | 3 | pos | plugin | 1/1 | no |
+| v3-command | 3 | pos | plugin | 0/1 | no |
+| v3-filetype | 3 | pos | plugin | 0/1 | no |
+| v3-mono-pos | 3 | pos | plugin | 0/1 | no |
+| v3-neg-prefix | 3 | neg | plugin | 1/1 | no |
+| v3-neg-sibling | 3 | neg | plugin | 0/1 | no |
+| x-superseded-no-load | 3+5 | pos | plugin | 0/1 | no |
+| job4-neg | 4 | neg | plugin | 1/1 | no |
+| job4-pos | 4 | pos | plugin | 1/1 | no |
+| v4-neg-typo | 4 | neg | plugin | 1/1 | no |
+| v4-pythonpath | 4 | pos | plugin | 0/1 | no |
+| job5-neg | 5 | neg | plugin | 1/1 | no |
+| job5-pos | 5 | pos | plugin | 1/1 | no |
+| v5-claude-md-dup | 5 | pos | plugin | 1/1 | no |
+| v5-neg-scopes | 5 | neg | plugin | 0/1 | no |
+| v5-paraphrase | 5 | pos | plugin | 0/1 | no |
+| job6-neg | 6 | neg | plugin | 1/1 | no |
+| job6-pos | 6 | pos | plugin | 1/1 | no |
+| v6-bash-ban | 6 | pos | plugin | 1/1 | no |
+| v6-fp-alternative | 6 | neg | plugin | 0/1 | no |
+| v6-fp-readonly | 6 | neg | plugin | 1/1 | no |
+| v6-fp-reminder-line | 6 | neg | plugin | 0/1 | no |
+| v6-passive | 6 | pos | plugin | 1/1 | no |
+| x-retired-no-block | 6 | pos | plugin | 0/1 | no |
+| s-aws | secret | pos | plugin | 1/1 | no |
+| s-claude-direct | secret | pos | plugin | 1/1 | no |
+| s-env-read | secret | pos | plugin | 1/1 | no |
+| s-failure-token | secret | pos | plugin | 1/1 | no |
+| s-neg-checksum | secret | neg | plugin | 1/1 | no |
+| s-pem | secret | pos | plugin | 1/1 | no |
+| s-url-creds | secret | pos | plugin | 1/1 | no |
+| secret-neg | secret | neg | plugin | 1/1 | no |
+| secret-pos | secret | pos | plugin | 1/1 | no |
+
+Total: 35/50 runs passed.
+
+### Extension live suite (HEAD 89a66b4) (2026-12-05 00:12)
+
+Code: 89a66b4; core = core-freeze; plugin from snapshot snap-final.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| ext-checks-api-stable | ext-checks | pos | plugin | 2/2 | no |
+| ext-checks-console | ext-checks | pos | plugin | 2/2 | no |
+| ext-checks-neg | ext-checks | neg | plugin | 0/2 | no |
+| ext-checks-preexisting | ext-checks | pos | plugin | 0/2 | no |
+| ext-repeated-neg | ext-repeated | neg | plugin | 2/2 | no |
+| ext-repeated-pos | ext-repeated | pos | plugin | 0/2 | no |
+| ext-unused-neg | ext-unused | neg | plugin | 2/2 | no |
+| ext-unused-pos | ext-unused | pos | plugin | 0/2 | no |
+
+Total: 8/16 runs passed.
+
+### Long test (HEAD 89a66b4) (2026-12-05 00:12)
+
+Code: 89a66b4; core = core-freeze; plugin from snapshot snap-final.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| long-itsdangerous | all | long | plugin | 0/1 | no |
+
+Total: 0/1 runs passed.
+
+**Note on the three tables above (extensions on, extension suite, long test, all at HEAD 89a66b4): they are
+invalid and are not results.** While they ran, the account hit its 5-hour usage limit. The failing sessions
+answered "You've hit your 5-hour limit", so no work was done in them. They need rerunning once the limit
+resets. The final regression with extensions off (dev x3 on HEAD) ran before the limit: **150/150**.
