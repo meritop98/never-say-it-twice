@@ -53,6 +53,8 @@ nsit remember "Use httpx instead of requests for HTTP calls" --kind decision \
   A remark limited to today or "for now" should get an `--until`, so it doesn't become a permanent order.
 - `--enforce "edit:vendor/**"` or `--enforce "bash:git push --force"`: for a rule that is a clear ban on editing some files or running a command. It is blocked if it keeps being broken.
 - After a failure: `nsit remember "Run tests with APP_ENV=test python3 -m unittest" --kind learning --verified-by "APP_ENV=test python3 -m unittest discover -s tests"`.
+  Record a learning only when something was done *differently* and that worked. If the same command simply
+  worked on a second try (a timeout, a 503, a flaky test), that is not a learning: don't record "retry it".
 
 ## Keeping it clean
 

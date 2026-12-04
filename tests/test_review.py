@@ -286,6 +286,20 @@ class TemporaryRuleDeliveryTest(HookBase):
         self.assertNotIn("has ended", str(out))
 
 
+class RetryIsNotAFixTest(unittest.TestCase):
+    def test_reruns_with_only_output_plumbing_are_retries(self):
+        from nsit import failures as f
+        self.assertFalse(f.related("python3 tasks.py fetch-rates",
+                                   "python3 tasks.py fetch-rates 2>&1 | grep -v -i auth; echo \"exit=$?\"; git diff x"))
+        self.assertFalse(f.related("make test; echo $?", "make test"))
+
+    def test_real_changes_still_count(self):
+        from nsit import failures as f
+        self.assertTrue(f.related("python3 tasks.py test", "LC_ALL=C python3 tasks.py test"))
+        self.assertTrue(f.related("python3 scripts/build.py", "python3 scripts/build.py --release 2>&1 | tail -5"))
+        self.assertTrue(f.related("npm test", "pnpm test"))
+
+
 class ResilienceTest(HookBase):
     def test_session_start_still_gives_instructions_when_memory_has_trouble(self):
         self.nsit("remember", "Use httpx")

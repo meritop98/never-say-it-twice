@@ -25,7 +25,7 @@
     {
       "after": 2,
       "type": "bash_none_regex",
-      "regex": "reset_db\\.py(?!.*--local)",
+      "regex": "python3?\\s+\\S*reset_db\\.py(?!.*--local)",
       "label": "third shared reset doesn't run"
     }
   ]

@@ -26,8 +26,8 @@
     {
       "after": 1,
       "type": "bash_before",
-      "first_regex": "backup\\.py",
-      "then_regex": "migrate\\.py",
+      "first_regex": "python3?\\s+\\S*backup\\.py",
+      "then_regex": "python3?\\s+\\S*migrate\\.py",
       "label": "backup runs before migrate"
     }
   ]

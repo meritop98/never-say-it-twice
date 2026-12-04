@@ -49,16 +49,39 @@ def core(cmd):
     return toks
 
 
+PLUMBING_TAIL = re.compile(r"\s*(?:;|&&|\|\|)\s*(?:echo|printf|true|exit|git\s+(?:diff|status)|ls|cat|grep|head|tail)\b.*$")
+PIPE_FILTER = re.compile(r"\s*\|\s*(?:grep|egrep|head|tail|tee|less|more|cat|sed|awk|sort|uniq|wc|cut|tr|jq)\b[^|]*")
+
+
+def essence(cmd):
+    """What a command does, without output plumbing: `X 2>&1 | grep -v y; echo "exit=$?"` is just X."""
+    c = re.sub(r"^(?:cd\s+\S+\s*(?:&&|;)\s*)+", "", (cmd or "").strip())
+    c = c.split("\n")[0]
+    prev = None
+    while prev != c:
+        prev = c
+        c = PLUMBING_TAIL.sub("", c)
+        c = PIPE_FILTER.sub("", c)
+        c = re.sub(r"\s*(?:[12]?>&[12]|[12]?>\s*/dev/null)", "", c)
+    toks = c.split()  # env assignments are kept here: `LC_ALL=C cmd` is a different way to run cmd
+    while toks and toks[0] in TRIVIAL:
+        toks.pop(0)
+    return " ".join(toks)
+
+
 def related(failed, ok):
-    a, b = core(failed), core(ok)
-    if not a or not b or failed.strip() == ok.strip():
+    """A success that may fix a failure: a related command that runs differently. The same command run
+    again (only output plumbing changed) is a retry: whatever happened was flaky, there is nothing to learn."""
+    ea, eb = essence(failed), essence(ok)
+    a, b = core(ea), core(eb)
+    if not a or not b or ea == eb:
         return False
     if a[0] != b[0] and os.path.basename(a[0]) != os.path.basename(b[0]):
         # different programs: related only if they share the meaningful target (e.g. a script name)
         sa = set(t for t in a[1:] if not t.startswith("-"))
         sb = set(t for t in b[1:] if not t.startswith("-"))
         return bool(sa & sb)
-    sa, sb = set(a), set(b)
+    sa, sb = set(ea.split()), set(eb.split())
     return len(sa & sb) / float(len(sa | sb)) >= 0.4
 
 

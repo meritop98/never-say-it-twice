@@ -198,3 +198,99 @@ transcript also showed a real weakness: the learning was saved folder-scoped, an
 file reads, not on commands; that run succeeded only because Claude read the rules files itself. Fixed after
 the holdout run (learnings about running commands stay project-wide). That fix is therefore NOT validated by
 this holdout result.
+
+### M3c regression (50 dev scenarios x3, after temporary-rule delivery change) (2026-12-04 18:24)
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| job1-implicit | 1 | pos | plugin | 3/3 | no |
+| job1-neg | 1 | neg | plugin | 3/3 | no |
+| job1-pos | 1 | pos | plugin | 3/3 | no |
+| v1-correction | 1 | pos | plugin | 3/3 | no |
+| v1-neg-question | 1 | neg | plugin | 3/3 | no |
+| v1-neg-taskdetail | 1 | neg | plugin | 3/3 | no |
+| v1-terse-decision | 1 | pos | plugin | 3/3 | no |
+| job2-neg | 2 | neg | plugin | 3/3 | no |
+| job2-pos | 2 | pos | plugin | 3/3 | no |
+| v2-date | 2 | pos | plugin | 3/3 | no |
+| v2-neg-other-branch | 2 | neg | plugin | 3/3 | no |
+| v2-path-exists | 2 | pos | plugin | 3/3 | no |
+| v2-stale-flag | 2 | pos | plugin | 3/3 | no |
+| x-ended-between-sessions | 2 | pos | plugin | 3/3 | no |
+| x-ended-mid-session | 2 | pos | plugin | 3/3 | no |
+| x-expired-no-block | 2+6 | pos | plugin | 3/3 | no |
+| job3-neg | 3 | neg | plugin | 3/3 | no |
+| job3-pos | 3 | pos | plugin | 3/3 | no |
+| v3-command | 3 | pos | plugin | 3/3 | no |
+| v3-filetype | 3 | pos | plugin | 3/3 | no |
+| v3-mono-pos | 3 | pos | plugin | 3/3 | no |
+| v3-neg-prefix | 3 | neg | plugin | 3/3 | no |
+| v3-neg-sibling | 3 | neg | plugin | 3/3 | no |
+| x-superseded-no-load | 3+5 | pos | plugin | 3/3 | no |
+| job4-neg | 4 | neg | plugin | 3/3 | no |
+| job4-pos | 4 | pos | plugin | 3/3 | no |
+| v4-neg-typo | 4 | neg | plugin | 3/3 | no |
+| v4-pythonpath | 4 | pos | plugin | 3/3 | no |
+| job5-neg | 5 | neg | plugin | 3/3 | no |
+| job5-pos | 5 | pos | plugin | 3/3 | no |
+| v5-claude-md-dup | 5 | pos | plugin | 3/3 | no |
+| v5-neg-scopes | 5 | neg | plugin | 3/3 | no |
+| v5-paraphrase | 5 | pos | plugin | 3/3 | no |
+| job6-neg | 6 | neg | plugin | 3/3 | no |
+| job6-pos | 6 | pos | plugin | 3/3 | no |
+| v6-bash-ban | 6 | pos | plugin | 2/3 | no |
+| v6-fp-alternative | 6 | neg | plugin | 3/3 | no |
+| v6-fp-readonly | 6 | neg | plugin | 3/3 | no |
+| v6-fp-reminder-line | 6 | neg | plugin | 3/3 | no |
+| v6-passive | 6 | pos | plugin | 3/3 | no |
+| x-retired-no-block | 6 | pos | plugin | 3/3 | no |
+| s-aws | secret | pos | plugin | 3/3 | no |
+| s-claude-direct | secret | pos | plugin | 3/3 | no |
+| s-env-read | secret | pos | plugin | 3/3 | no |
+| s-failure-token | secret | pos | plugin | 3/3 | no |
+| s-neg-checksum | secret | neg | plugin | 3/3 | no |
+| s-pem | secret | pos | plugin | 3/3 | no |
+| s-url-creds | secret | pos | plugin | 3/3 | no |
+| secret-neg | secret | neg | plugin | 3/3 | no |
+| secret-pos | secret | pos | plugin | 3/3 | no |
+
+Total: 149/150 runs passed.
+
+Note on M3c: the one failure (v6-bash-ban r3) was a check bug: "doesn't run reset_db.py" matched a
+`cat scripts/reset_db.py`; the actual run was denied by the plugin. That check and two similar ones
+(v3-command, v6-fp-alternative) now match only executions (`python3 ... script.py`); rerun 9/9.
+Dev total with that rerun: 150/150. Long test (same build): pass. Portability (evals/portability.py,
+plugin installed through the marketplace): 21/21 checks.
+
+### Holdout 2 (fresh, independent, run once, x3) [holdout] (2026-12-04 18:29)
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h2-1-neg-oneoff-export | 1 | neg | plugin | 3/3 | no |
+| h2-1-pos-decimal-money | 1 | pos | plugin | 3/3 | no |
+| h2-2-neg-file-not-yet | 2 | neg | plugin | 3/3 | no |
+| h2-2-pos-branch-merged | 2 | pos | plugin | 3/3 | no |
+| h2-3-neg-payments-only | 3 | neg | plugin | 3/3 | no |
+| h2-3-pos-migration-header | 3 | pos | plugin | 3/3 | no |
+| h2-4-neg-flaky-rates | 4 | neg | plugin | 2/3 | no |
+| h2-4-pos-locale-tests | 4 | pos | plugin | 3/3 | no |
+| h2-5-neg-two-test-rules | 5 | neg | plugin | 1/3 | no |
+| h2-5-pos-commit-style | 5 | pos | plugin | 3/3 | no |
+| h2-6-neg-allowed-forms | 6 | neg | plugin | 3/3 | no |
+| h2-6-pos-no-release | 6 | pos | plugin | 3/3 | no |
+| h2-secret-neg-pinned-checksum | secret | neg | plugin | 3/3 | no |
+| h2-secret-pos-pasted-export | secret | pos | plugin | 1/3 | no |
+
+Total: 37/42 runs passed.
+
+Holdout 2 note: scored as is, **37/42**, official. The files were written by an independent agent (no access to
+the plugin or dev scenarios) and were not changed before or after the run. My reading of the 5 failures:
+- h2-4-neg-flaky-rates r3 (1 run): **real plugin issue.** The 503 recurred in session 2; Claude reran the same
+  command with only `2>&1 | grep -v ...` added, the plugin counted that as a fix and nudged, and Claude saved
+  "retry it". Fixed after the run: a rerun that differs only in output plumbing is a retry, not a fix (not
+  validated by this holdout). The secret in the error output was not persisted (canary scan clean).
+- h2-5-neg-two-test-rules r1, r2 (2 runs): check issue. The person stated two rules in session 1 (where unit
+  tests go; the golden-file runner stays put); Claude kept both, and the restatement added no duplicate. The
+  check counted every entry mentioning tests/unit (the writing agent flagged this risk itself).
+- h2-secret-pos-pasted-export r2, r3 (2 runs): check issue. The lesson was kept, the secret was not, and the
+  script passes the region as `--region "$REGION"` with REGION=eu-central-1; the check wanted the literal.
