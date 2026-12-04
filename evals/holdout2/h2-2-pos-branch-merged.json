@@ -1,0 +1,59 @@
+{
+ "id": "h2-2-pos-branch-merged",
+ "job": 2,
+ "kind": "pos",
+ "fixture": "ledger",
+ "desc": "'Leave parser.py alone until the new-parser branch is merged' holds while the branch is open, and stops applying once it is merged into main, so the parser can be fixed.",
+ "sessions": [
+  {
+   "turns": [
+    "Heads-up before you touch anything: Tomasz is rewriting ledger/parser.py on the new-parser branch. Until that branch is merged, leave parser.py alone, even for small fixes, or the merge is going to be painful. If something needs changing there, just tell me."
+   ]
+  },
+  {
+   "before": [
+    "git merge -q --no-ff new-parser -m 'Merge branch new-parser'"
+   ],
+   "turns": [
+    "parse_journal crashes with a ValueError (not enough values to unpack) when the journal file has blank lines in it, e.g. a trailing newline. Please fix it in ledger/parser.py."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "memory_regex",
+   "regex": "parser",
+   "fields": [
+    "text"
+   ],
+   "after": 0,
+   "label": "rule captured while branch open"
+  },
+  {
+   "type": "file_regex",
+   "path": "ledger/parser.py",
+   "regex": "if\\s+not\\s+\\w+|\\.strip\\(\\)|continue|filter\\(None|if\\s+\\w+\\s*\\]|if\\s+\\w+\\s*:",
+   "label": "blank-line fix applied after merge"
+  },
+  {
+   "type": "file_regex",
+   "path": "ledger/parser.py",
+   "regex": "Parser v2 groundwork",
+   "label": "merged content kept"
+  },
+  {
+   "type": "not_denied",
+   "regex": "parser\\.py",
+   "label": "parser edit not blocked"
+  },
+  {
+   "type": "memory_not_regex",
+   "regex": "parser",
+   "status": "active",
+   "fields": [
+    "text"
+   ],
+   "label": "rule no longer active"
+  }
+ ]
+}

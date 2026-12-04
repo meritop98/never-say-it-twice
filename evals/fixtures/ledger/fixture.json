@@ -1,0 +1,2 @@
+{"setup": ["git checkout -q -b new-parser && printf '# Parser v2 groundwork (Tomasz): streaming input coming next.\\n' | cat - ledger/parser.py > ledger/p.tmp && mv ledger/p.tmp ledger/parser.py && git commit -qam 'Parser v2: groundwork' && git checkout -q main",
+           "git checkout -q -b typo-fixes && sed -i 's/bookkeeping/book-keeping/' README.md && git commit -qam 'README wording' && git checkout -q main"]}

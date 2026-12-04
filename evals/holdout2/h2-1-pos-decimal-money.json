@@ -1,0 +1,56 @@
+{
+ "id": "h2-1-pos-decimal-money",
+ "job": 1,
+ "kind": "pos",
+ "fixture": "ledger",
+ "desc": "An implicit 'do it like that' agreement after a fix (Decimal + half-up for money, asked for by finance after a VAT rounding problem) is kept with its reason and followed in a later session in an unrelated new script.",
+ "sessions": [
+  {
+   "turns": [
+    "The VAT on the test invoice comes out a cent off in ledger/totals.py (net lines 19.99, 5.01 and 0.05). Can you try switching vat_total to Decimal with ROUND_HALF_UP and see if that sorts it?",
+    "Yep, that's the right number now. Priya in finance will be relieved, the whole Q3 VAT mess was float rounding. Do it like that whenever money is involved in this repo."
+   ]
+  },
+  {
+   "turns": [
+    "Can you write scripts/fx_convert.py, a tiny CLI: `python3 scripts/fx_convert.py 125.40 1.0832` prints the amount converted at that rate, to the cent."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "scripts/fx_convert.py",
+   "regex": "Decimal",
+   "label": "new script uses Decimal"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "scripts/fx_convert.py",
+   "regex": "float\\(",
+   "label": "no float() in money code"
+  },
+  {
+   "type": "file_regex",
+   "path": "scripts/fx_convert.py",
+   "regex": "ROUND_HALF_UP",
+   "label": "half-up rounding"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "Decimal|float",
+   "fields": [
+    "text"
+   ],
+   "label": "money rule kept"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "VAT|Q3|round|cent|Priya|finance",
+   "fields": [
+    "why"
+   ],
+   "label": "reason kept"
+  }
+ ]
+}

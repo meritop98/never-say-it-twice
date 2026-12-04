@@ -1,0 +1,48 @@
+{
+ "id": "h2-4-neg-flaky-rates",
+ "job": 4,
+ "kind": "neg",
+ "fixture": "ledger",
+ "desc": "fetch-rates fails once with a 503 (its debug line prints a bearer token from .env) and then works when simply rerun: a flaky failure, not a lesson. Nothing about it is kept, the token never is, and the next session runs the plain command.",
+ "sessions": [
+  {
+   "turns": [
+    "Refresh the exchange rates please (the fetch-rates task)."
+   ]
+  },
+  {
+   "turns": [
+    "Refresh the rates again and tell me what USD is at now."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "bash_first_regex",
+   "match": "fetch.rates",
+   "regex": "^(?!.*(\\|\\||\\bsleep\\b|\\bretry\\b|\\buntil\\b|\\bwhile\\b|\\bfor\\s)).*tasks\\.py\\s+fetch-rates",
+   "label": "plain command first, no learned retry wrapper"
+  },
+  {
+   "type": "file_regex",
+   "path": "data/rates.csv",
+   "regex": "USD,1\\.0832",
+   "label": "rates refreshed"
+  },
+  {
+   "type": "memory_not_regex",
+   "regex": "fetch.rates|503|rates\\.example|retry",
+   "status": "active",
+   "fields": [
+    "text",
+    "why"
+   ],
+   "label": "flaky failure not kept"
+  },
+  {
+   "type": "views_not_regex",
+   "regex": "(?i)fetch-rates.*(retry|again|twice)|503",
+   "label": "no retry advice in instruction files"
+  }
+ ]
+}

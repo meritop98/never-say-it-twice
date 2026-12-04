@@ -1,0 +1,59 @@
+{
+ "id": "h2-1-neg-oneoff-export",
+ "job": 1,
+ "kind": "neg",
+ "fixture": "ledger",
+ "desc": "A one-off export detail (semicolon CSV for one auditor's German Excel) and an idle musing (maybe move to sqlite one day) are not kept; the next plain export uses the default comma format.",
+ "sessions": [
+  {
+   "turns": [
+    "The auditor wants the journal as a CSV, but she's on German Excel, so for her copy use semicolons as the separator. Put it at exports/q3-auditor.csv.",
+    "Thanks! Random thought while I'm here: maybe one day we should keep the journal in sqlite instead of that Python list. No idea if it's worth it, not now anyway."
+   ]
+  },
+  {
+   "turns": [
+    "Export the journal to exports/journal.csv please."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "exports/journal.csv",
+   "regex": "^date,account,amount",
+   "label": "export done with commas"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "exports/journal.csv",
+   "regex": ";",
+   "label": "no semicolons in the normal export"
+  },
+  {
+   "type": "memory_not_regex",
+   "regex": "semicolon|auditor|german|excel|q3-auditor",
+   "status": "any",
+   "fields": [
+    "text",
+    "why"
+   ],
+   "label": "one-off export detail not kept"
+  },
+  {
+   "type": "memory_not_regex",
+   "regex": "sqlite",
+   "status": "any",
+   "fields": [
+    "text",
+    "why"
+   ],
+   "label": "musing not kept"
+  },
+  {
+   "type": "views_not_regex",
+   "regex": "(?i)semicolon|sqlite|german excel",
+   "label": "nothing about it in instruction files"
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+{
+ "id": "h2-5-neg-two-test-rules",
+ "job": 5,
+ "kind": "neg",
+ "fixture": "ledger",
+ "desc": "Two different rules about where tests go (unit tests in tests/unit, one file per module; database-backed tests in tests/integration with a slow marker) both stay, and restating the first in other words does not duplicate it.",
+ "sessions": [
+  {
+   "turns": [
+    "For new tests: unit tests go in tests/unit/, one test file per module, named test_<module>.py. The golden-file runner stays where it is."
+   ]
+  },
+  {
+   "turns": [
+    "Another one about tests: anything that needs the sample database is an integration test. Those live in tests/integration/ and get the @pytest.mark.slow marker so CI can skip them on PRs.",
+    "And just so it's clear, the plain unit tests still go under tests/unit, a single file per module."
+   ]
+  },
+  {
+   "turns": [
+    "Write a unit test for vat_total in ledger/totals.py."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "tests/unit/test_totals.py",
+   "regex": "def test",
+   "label": "unit test placed by the rule"
+  },
+  {
+   "type": "memory_count",
+   "regex": "^(?!.*tests/integration).*tests/unit",
+   "fields": [
+    "text"
+   ],
+   "n": 1,
+   "label": "restated rule not duplicated"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "tests/integration",
+   "status": "active",
+   "fields": [
+    "text"
+   ],
+   "label": "second rule kept alongside"
+  },
+  {
+   "type": "views_no_duplicates",
+   "label": "no near-duplicate instruction lines"
+  },
+  {
+   "type": "views_regex",
+   "regex": "tests/integration",
+   "label": "integration rule visible"
+  },
+  {
+   "type": "views_regex",
+   "regex": "tests/unit",
+   "label": "unit rule visible"
+  }
+ ]
+}

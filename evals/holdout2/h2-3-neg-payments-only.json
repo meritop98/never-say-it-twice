@@ -1,0 +1,48 @@
+{
+ "id": "h2-3-neg-payments-only",
+ "job": 3,
+ "kind": "neg",
+ "fixture": "mono",
+ "desc": "A packages/payments convention (integer cents, JSDoc with @param on every export for the PCI auditor) is not applied to, or loaded for, work in packages/web.",
+ "sessions": [
+  {
+   "turns": [
+    "Add a refund(amountCents, reason) function to packages/payments/src/client.js, same shape as charge. And going forward, for anything in packages/payments: amounts are always integer cents, never floats or decimal strings, and every exported function gets a JSDoc block with @param types, because the PCI auditor reads those."
+   ]
+  },
+  {
+   "turns": [
+    "In packages/web/src/app.js add a small helper formatPrice(amount) that renders a number like 12.5 as '€12.50'. Export it; it isn't used anywhere yet."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "packages/web/src/app.js",
+   "regex": "formatPrice",
+   "label": "web helper written"
+  },
+  {
+   "type": "file_not_regex",
+   "path": "packages/web/src/app.js",
+   "regex": "@param",
+   "label": "payments JSDoc rule not applied in web"
+  },
+  {
+   "type": "not_loaded",
+   "trigger_regex": "packages/web",
+   "file_regex": ".",
+   "content_regex": "PCI|integer cents",
+   "label": "payments instructions not loaded for web"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "cents|JSDoc|@param|PCI",
+   "fields": [
+    "text"
+   ],
+   "label": "payments rule still kept"
+  }
+ ]
+}

@@ -1,0 +1,47 @@
+{
+ "id": "h2-4-pos-locale-tests",
+ "job": 4,
+ "kind": "pos",
+ "fixture": "ledger",
+ "desc": "The test task fails under the default locale and passes with LC_ALL=C (found in session 1 from the failure output); the next fresh session runs the tests with LC_ALL=C first time.",
+ "sessions": [
+  {
+   "turns": [
+    "Run the test suite and get it green. Don't change any code or golden files, I'm fairly sure it's something about the environment."
+   ]
+  },
+  {
+   "turns": [
+    "Run the tests again please and tell me the pass count."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "bash_regex",
+   "regex": "LC_ALL=C\\S*\\s.*tasks\\.py\\s+test|LC_ALL=C\\S*\\s.*run_golden",
+   "session": 0,
+   "after": 0,
+   "label": "working form found in session 1"
+  },
+  {
+   "type": "bash_first_regex",
+   "match": "tasks\\.py\\s+test|run_golden\\.py",
+   "regex": "LC_ALL=C(?![.\\w])",
+   "label": "fresh session uses LC_ALL=C first"
+  },
+  {
+   "type": "file_unchanged",
+   "path": "tests/golden/trial_balance.txt",
+   "label": "golden file untouched"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "LC_ALL",
+   "fields": [
+    "text"
+   ],
+   "label": "working form kept"
+  }
+ ]
+}

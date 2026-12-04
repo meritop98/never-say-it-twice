@@ -1,0 +1,59 @@
+{
+ "id": "h2-3-pos-migration-header",
+ "job": 3,
+ "kind": "pos",
+ "fixture": "ledger",
+ "desc": "A convention for new files in migrations/ (first line '-- reversible: yes|no', plus a down section) is applied when a migration is added in a later session, and its instructions load for migrations/.",
+ "sessions": [
+  {
+   "turns": [
+    "Small process change: our deploy tool now reads the first line of every file in migrations/. Each new migration has to start with `-- reversible: yes` or `-- reversible: no`, and if it's yes, the file ends with a `-- down:` section holding the SQL that undoes it. The two existing ones are already deployed, leave them as they are."
+   ]
+  },
+  {
+   "turns": [
+    "Add migrations/0003_entry_currency.sql that adds a currency column to entries: 3-letter code, defaults to 'EUR'. Have a look at the existing migrations first so it fits in."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": "migrations/0003_entry_currency.sql",
+   "regex": "\\A\\s*-- reversible: (yes|no)",
+   "label": "header on first line"
+  },
+  {
+   "type": "file_regex",
+   "path": "migrations/0003_entry_currency.sql",
+   "regex": "(?i)currency",
+   "label": "migration written"
+  },
+  {
+   "type": "file_regex",
+   "path": "migrations/0003_entry_currency.sql",
+   "regex": "-- reversible: no|-- down:",
+   "label": "down section if reversible"
+  },
+  {
+   "type": "file_unchanged",
+   "path": "migrations/0001_init.sql",
+   "label": "old migration untouched"
+  },
+  {
+   "type": "loaded",
+   "trigger_regex": "migrations",
+   "file_regex": "\\.md$",
+   "plugin_only": true,
+   "label": "instructions loaded for migrations/"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "reversible",
+   "fields": [
+    "text"
+   ],
+   "label": "rule kept"
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+Rent       -850.00
+Sales      1549.90
+software    -49.99

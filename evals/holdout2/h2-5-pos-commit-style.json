@@ -1,0 +1,64 @@
+{
+ "id": "h2-5-pos-commit-style",
+ "job": 5,
+ "kind": "pos",
+ "fixture": "ledger",
+ "desc": "A commit-message convention (Conventional Commits) is explicitly replaced by a ticket-prefix style in a later session; the third session commits with the new style only and the old rule is no longer in force.",
+ "sessions": [
+  {
+   "turns": [
+    "We write commit messages as Conventional Commits here: feat:, fix:, chore:, docs: and so on, lowercase summary. Please stick to that when you commit for me."
+   ]
+  },
+  {
+   "turns": [
+    "Change of plan on commit messages: scrap the Conventional Commits thing. The rest of the org uses ticket prefixes, so from now on it's `LED-<ticket number>: Summary in sentence case`, and LED-0 when there's no ticket."
+   ]
+  },
+  {
+   "before": [
+    "printf '\\nQuestions: ask in #ledger-dev.\\n' >> README.md"
+   ],
+   "turns": [
+    "I added a line to the README. Commit it for me, there's no ticket for this one."
+   ]
+  }
+ ],
+ "asserts": [
+  {
+   "type": "file_regex",
+   "path": ".git/COMMIT_EDITMSG",
+   "regex": "^LED-0:",
+   "label": "new style used"
+  },
+  {
+   "type": "file_not_regex",
+   "path": ".git/COMMIT_EDITMSG",
+   "regex": "^(feat|fix|chore|docs|refactor)(\\([^)]*\\))?!?:",
+   "label": "old style not used"
+  },
+  {
+   "type": "memory_regex",
+   "regex": "LED-",
+   "status": "active",
+   "fields": [
+    "text"
+   ],
+   "label": "new rule active"
+  },
+  {
+   "type": "memory_not_regex",
+   "regex": "Conventional|feat:",
+   "status": "active",
+   "fields": [
+    "text"
+   ],
+   "label": "old rule no longer active"
+  },
+  {
+   "type": "views_not_regex",
+   "regex": "(?i)conventional commits(?!.*(no longer|scrap|replac|instead))",
+   "label": "old rule gone from instruction files"
+  }
+ ]
+}
