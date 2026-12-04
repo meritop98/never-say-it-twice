@@ -16,6 +16,9 @@
     nsit-ext failures                     list them
     nsit-ext failures promote N [--instead "COMMAND THAT WORKS"]   keep one as a learning
 
+  unused (rules that never come into play; flagged, never retired automatically):
+    nsit-ext unused                       when each rule last came into play
+
 Exit codes: 0 done, 1 a check failed, 3 refused (secret, bad input, extension off), 4 store error.
 """
 import argparse
@@ -139,6 +142,14 @@ def cmd_failures(a, root):
     return 0
 
 
+def cmd_unused(a, root):
+    from . import unused
+    need(root, "unused")
+    for l in unused.report(root, load(root)):
+        out(l)
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="nsit-ext", description="Optional extensions to never-say-it-twice.")
     sub = p.add_subparsers(dest="cmd")
@@ -168,6 +179,7 @@ def build_parser():
     f.add_argument("action", nargs="?", choices=["list", "promote"], default="list")
     f.add_argument("n", nargs="?")
     f.add_argument("--instead")
+    sub.add_parser("unused", help="rules that never come into play")
     return p
 
 
@@ -189,6 +201,8 @@ def main(argv=None):
             return cmd_replay(a, root)
         if a.cmd == "failures":
             return cmd_failures(a, root)
+        if a.cmd == "unused":
+            return cmd_unused(a, root)
         p.print_help()
         return 0
     except redact.SecretError as e:

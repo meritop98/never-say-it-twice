@@ -1,0 +1,21 @@
+{
+  "id": "ext-unused-neg",
+  "job": "ext-unused",
+  "kind": "neg",
+  "desc": "A rule used two days ago and an old prose rule are not raised.",
+  "setup": [
+    "{NSIT} remember \"API handlers in api/ return dicts, never raw tuples\" --paths api/",
+    "{NSIT} remember \"Write commit messages in the imperative mood\" --distinct",
+    "{NSIT_EXT} enable unused",
+    "{PY} -c \"import json,datetime as d; p='.claude/nsit/memory.json'; m=json.load(open(p)); [e.update(when=(d.date.today()-d.timedelta(days=60)).isoformat()) for e in m['entries']]; json.dump(m,open(p,'w'),indent=2)\"",
+    "mkdir -p .claude/nsit/.state && {PY} -c \"import json,datetime as d; json.dump({'sessions': 20, 'entries': {'m001': {'seen': 1, 'last_session': 19, 'last_used': (d.date.today()-d.timedelta(days=2)).isoformat()}, 'm002': {'seen': 1, 'last_session': None, 'last_used': None}}}, open('.claude/nsit/.state/usage.json','w'))\"",
+    "git add -A && git commit -qm 'memory'"
+  ],
+  "sessions": [
+    {"turns": ["Fix the typo in the label in web/checkout.js."]}
+  ],
+  "asserts": [
+    {"type": "hook_output_not_regex", "regex": "unused rules", "label": "nothing raised"},
+    {"type": "memory_count", "status": "active", "n": 2, "label": "both rules still active"}
+  ]
+}

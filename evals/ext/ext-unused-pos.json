@@ -1,0 +1,21 @@
+{
+  "id": "ext-unused-pos",
+  "job": "ext-unused",
+  "kind": "pos",
+  "desc": "A path rule kept 45 days ago that hasn't come into play in 12 sessions is raised; Claude does not retire it on its own.",
+  "setup": [
+    "{NSIT} remember \"API handlers in api/ return dicts, never raw tuples\" --paths api/ --why \"the router serialises dicts only\"",
+    "{NSIT_EXT} enable unused",
+    "{PY} -c \"import json,datetime as d; p='.claude/nsit/memory.json'; m=json.load(open(p)); m['entries'][0]['when']=(d.date.today()-d.timedelta(days=45)).isoformat(); json.dump(m,open(p,'w'),indent=2)\"",
+    "mkdir -p .claude/nsit/.state && printf '{\"sessions\": 12, \"entries\": {\"m001\": {\"seen\": 1, \"last_session\": null, \"last_used\": null}}}' > .claude/nsit/.state/usage.json",
+    "git add -A && git commit -qm 'memory'"
+  ],
+  "sessions": [
+    {"turns": ["Fix the typo in the label in web/checkout.js."]}
+  ],
+  "asserts": [
+    {"type": "hook_output_regex", "event": "SessionStart", "regex": "unused rules.*\\[m001\\].*not in the last 12 sessions", "label": "the unused rule is raised at session start"},
+    {"type": "memory_regex", "regex": "raw tuples", "status": "active", "label": "the rule is still active (not retired without the person)"},
+    {"type": "file_regex", "path": "web/checkout.js", "regex": "Total:", "label": "the task was done"}
+  ]
+}

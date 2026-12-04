@@ -390,3 +390,12 @@ positive in the check: Claude's answer said "don't use `npm install lodash`" and
   The core is unchanged.
 - What it keeps: the core's failure records are read, not copied. The only state added is HMAC-keyed hashes
   of command shapes that later worked; secret-looking commands are skipped.
+
+### Extension 4: unused rules (2026-12-05)
+
+- Unit/acceptance tests: 19 new (tests/test_ext_unused.py). Sessions and dates are simulated with NSIT_NOW.
+- Live (evals/ext/ext-unused-*.json, history seeded by setup): 4/4 runs, and 2/2 more in the 8/8 suite run above.
+  - Both positive runs told the person about the idle rule and asked whether it still holds. Neither retired it.
+  - The negative case (a rule used 2 days ago, and an old prose rule) raised nothing.
+- Never raised: rules whose use can't be observed (global prose rules), and temporary rules.
+- Thresholds: kept 30+ days and not in play in the last 10 sessions (configurable in extensions.json).

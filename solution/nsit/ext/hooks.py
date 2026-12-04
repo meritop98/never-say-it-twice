@@ -10,6 +10,7 @@ HOW = {
               "\"...\"` (it runs 4 headless model sessions in throwaway copies; say so before running it).",
     "repeated": "- repeated: `nsit-ext failures` lists commands that keep failing across sessions; "
                 "`nsit-ext failures promote N --instead \"COMMAND\"` keeps one as a learning.",
+    "unused": "- unused: `nsit-ext unused` shows when each rule last came into play.",
 }
 
 
@@ -34,6 +35,8 @@ def _module(name):
         from . import checks_hooks as m
     elif name == "repeated":
         from . import repeated_hooks as m
+    elif name == "unused":
+        from . import unused_hooks as m
     else:
         return None
     return m
