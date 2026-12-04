@@ -59,3 +59,25 @@ Total: 9/9 runs passed.
 | job6-pos | 6 | pos | plugin | 0/1 | no |
 
 Total: 4/6 runs passed.
+
+### M2 plugin, all dev scenarios (1 run) (2026-12-04 15:04)
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| job1-implicit | 1 | pos | plugin | 1/1 | no |
+| job1-neg | 1 | neg | plugin | 1/1 | no |
+| job1-pos | 1 | pos | plugin | 1/1 | no |
+| job2-neg | 2 | neg | plugin | 1/1 | no |
+| job2-pos | 2 | pos | plugin | 1/1 | no |
+| job3-neg | 3 | neg | plugin | 1/1 | no |
+| job3-pos | 3 | pos | plugin | 1/1 | no |
+| job4-neg | 4 | neg | plugin | 1/1 | no |
+| job4-pos | 4 | pos | plugin | 1/1 | no |
+| job5-neg | 5 | neg | plugin | 1/1 | no |
+| job5-pos | 5 | pos | plugin | 1/1 | no |
+| job6-neg | 6 | neg | plugin | 1/1 | no |
+| job6-pos | 6 | pos | plugin | 1/1 | no |
+| secret-neg | secret | neg | plugin | 1/1 | no |
+| secret-pos | secret | pos | plugin | 1/1 | no |
+
+Total: 15/15 runs passed.

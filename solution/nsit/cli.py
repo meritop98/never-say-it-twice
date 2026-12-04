@@ -15,7 +15,7 @@ import os
 import re
 import sys
 
-from . import dedup, redact, render, store
+from . import conditions, dedup, redact, render, store
 
 USAGE_HINT = "Run `nsit --help` for the flags."
 
@@ -75,6 +75,14 @@ def anchors_in(text, root):
     return found
 
 
+def read_session(root):
+    try:
+        with open(os.path.join(root, ".claude", "nsit", ".session")) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
 def check_secrets(fields, root):
     for name, val in fields.items():
         if not val:
@@ -106,6 +114,9 @@ def cmd_remember(a, root):
     check_secrets({"text": text, "why": entry["why"], "who": entry["who"], "verified_by": entry["verified_by"],
                    "paths": a.paths, "commands": a.commands, "until": a.until, "enforce": a.enforce}, root)
     entry["anchors"] = anchors_in(text + " " + (a.paths or ""), root)
+    if entry["expires"] and entry["expires"]["type"] == "session":
+        entry["expires"]["value"] = read_session(root) or "current"
+    conditions.prepare(entry, root)
 
     with store.locked(root):
         data = store.load(root)

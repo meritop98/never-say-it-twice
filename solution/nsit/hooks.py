@@ -1,11 +1,14 @@
 """Hook handlers. Each returns context text, a full hook answer (dict), or None."""
 import os
+import re
 import time
 
-from . import render, signals, store
+from . import conditions, enforce, failures, gates, render, signals, store
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 CLI_PATH = os.path.join(PLUGIN_ROOT, "bin", "nsit")
+SESSION_FILE = os.path.join(".claude", "nsit", ".session")
+GIT_CHANGES = re.compile(r"\bgit\s+(?:merge|pull|rebase|checkout|switch|mv|rm|reset|cherry-pick)\b|\b(?:mv|rm)\s")
 
 
 def debug(msg):
@@ -22,8 +25,7 @@ def debug(msg):
 
 
 def _root(payload):
-    cwd = payload.get("cwd")
-    return store.find_root() if os.environ.get("CLAUDE_PROJECT_DIR") else store.find_root(cwd)
+    return store.find_root() if os.environ.get("CLAUDE_PROJECT_DIR") else store.find_root(payload.get("cwd"))
 
 
 INTRO = """never-say-it-twice (project memory plugin) is active.
@@ -34,27 +36,143 @@ INTRO = """never-say-it-twice (project memory plugin) is active.
 - If `nsit` is not found, run it as: python3 "%s"."""
 
 
-def on_SessionStart(payload):
-    root = _root(payload)
-    lines = [INTRO % CLI_PATH]
+def _maintain(root, session_id, lines):
+    """Ends rules whose condition is met, flags rules naming missing paths, regenerates views."""
     try:
         data = store.load(root)
     except store.StoreError as e:
-        return "\n".join(lines + ["- Warning: " + str(e)])
-    if data["entries"]:
-        with store.locked(root):
-            data = store.load(root)
-            try:
-                notes = render.render(root, data)
-                if notes:
-                    store.save(root, data)
-            except render.RenderConflict as e:
-                lines.append("- Warning: " + str(e))
+        lines.append("- Warning: " + str(e))
+        return None
+    if not data["entries"]:
+        return data
+    with store.locked(root):
+        data = store.load(root)
+        before = store.active(data)
+        flags_before = {e["id"]: e.get("flag") for e in before}
+        retired, flagged = conditions.refresh(root, data, session_id)
+        changed = bool(retired) or any(flags_before.get(e["id"]) != e.get("flag") for e in store.active(data))
+        if changed:
+            store.save(root, data)
+        try:
+            notes = render.render(root, data)
+            if notes or changed:
+                store.save(root, data)
+        except render.RenderConflict as e:
+            lines.append("- Warning: " + str(e))
+    for e, reason in retired:
+        lines.append("- Rule [%s] \"%s\" has ended because %s. It no longer applies; tell the person if it's relevant."
+                     % (e["id"], e["text"], reason))
+    for e in flagged:
+        lines.append("- Rule [%s] \"%s\" may be stale: %s. Ask the person or check the code, then update it "
+                     "(`nsit remember ... --supersedes %s`) or retire it." % (e["id"], e["text"], e["flag"], e["id"]))
+    return data
+
+
+def on_SessionStart(payload):
+    root = _root(payload)
+    sid = payload.get("session_id")
+    lines = [INTRO % CLI_PATH]
+    if sid and payload.get("source") in (None, "startup", "clear"):
+        try:
+            store.write_text_atomic(os.path.join(root, SESSION_FILE), sid, root)
+            store.write_text_atomic(os.path.join(root, ".claude", "nsit", ".gitignore"), ".session\n.lock\n.state/\n", root)
+        except Exception as e:
+            debug("session file: %r" % e)
+    data = _maintain(root, sid, lines)
+    for note in conditions.stale_claude_md_lines(root)[:5]:
+        lines.append("- Possibly stale instruction: %s. Point it out to the person and propose an update when relevant." % note)
+    if data and data["entries"]:
         act = store.active(data)
         scoped = [e for e in act if not render.is_global(e)]
         lines.append("- Memory: %d active entries (%d folder- or command-specific)." % (len(act), len(scoped)))
     return "\n".join(lines)
 
 
+def _command_rules(root, text):
+    """Command-scoped entries whose patterns match text (a prompt or a command)."""
+    try:
+        data = store.load(root)
+    except store.StoreError:
+        return []
+    out = []
+    for e in store.active(data):
+        for pat in (e.get("scope") or {}).get("commands") or []:
+            try:
+                if re.search(pat, text, re.I):
+                    out.append(e)
+                    break
+            except re.error:
+                if pat.lower() in text.lower():
+                    out.append(e)
+                    break
+    return out
+
+
 def on_UserPromptSubmit(payload):
-    return signals.nudge(payload.get("prompt") or "", _root(payload))
+    root = _root(payload)
+    prompt = payload.get("prompt") or ""
+    parts = [signals.nudge(prompt, root)]
+    for e in _command_rules(root, prompt):
+        parts.append("never-say-it-twice: a project rule applies to this task: " + render.entry_line(e)[2:])
+    return "\n".join(p for p in parts if p)
+
+
+def on_PreToolUse(payload):
+    root = _root(payload)
+    tool, inp = payload.get("tool_name") or "", payload.get("tool_input") or {}
+    # 1. secret gate: fails closed (inside secret_gate)
+    ans = gates.secret_gate(tool, inp, root)
+    if ans:
+        return ans
+    # 2. generated files and CLAUDE.md cleanliness
+    try:
+        ans = gates.generated_gate(tool, inp, root) or gates.cleanliness_gate(tool, inp, root)
+        if ans:
+            return ans
+    except Exception as e:
+        debug("gates: %r" % e)
+    # 3. rule enforcement: remind first, then deny
+    ctx = []
+    try:
+        decision, msg, _ = enforce.decide(tool, inp, root, store.load(root))
+        if decision:  # only now take the lock and count, so projects without rules get no files from us
+            with store.locked(root):
+                data = store.load(root)
+                decision, msg, _ = enforce.decide(tool, inp, root, data)
+                try:
+                    store.save(root, data)
+                except Exception as e:  # counts not saved: still answer for this call
+                    debug("violation count not saved: %r" % e)
+        if decision == "deny":
+            return gates.deny(msg)
+        if decision == "remind":
+            ctx.append(msg)
+    except Exception as e:
+        debug("enforce: %r" % e)
+    # 4. command-scoped rules
+    if tool == "Bash":
+        for e in _command_rules(root, inp.get("command") or ""):
+            ctx.append("never-say-it-twice: a project rule applies to this command: " + render.entry_line(e)[2:])
+    return "\n".join(ctx) or None
+
+
+def on_PostToolUseFailure(payload):
+    if payload.get("tool_name") != "Bash" or payload.get("is_interrupt"):
+        return None
+    root = _root(payload)
+    failures.on_failure(root, payload.get("session_id"), (payload.get("tool_input") or {}).get("command") or "",
+                        payload.get("error") or "")
+    return None
+
+
+def on_PostToolUse(payload):
+    if payload.get("tool_name") != "Bash":
+        return None
+    root = _root(payload)
+    cmd = (payload.get("tool_input") or {}).get("command") or ""
+    parts = [failures.on_success(root, payload.get("session_id"), cmd)]
+    if GIT_CHANGES.search(cmd):
+        lines = []
+        _maintain(root, payload.get("session_id"), lines)
+        parts += [l.lstrip("- ") for l in lines if l.startswith("- Rule")]
+    return "\n".join(p for p in parts if p) or None
