@@ -90,7 +90,7 @@ def on_SessionStart(payload):
     if sid and payload.get("source") in (None, "startup", "clear"):
         try:
             store.write_text_atomic(os.path.join(root, SESSION_FILE), sid, root)
-            store.write_text_atomic(os.path.join(root, ".claude", "nsit", ".gitignore"), ".session\n.lock\n.state/\n", root)
+            store.write_text_atomic(os.path.join(root, ".claude", "nsit", ".gitignore"), ".session\n.lock\n.state/\n.gitignore\n", root)
         except Exception as e:
             debug("session file: %r" % e)
     data = _maintain(root, sid, lines)
@@ -100,6 +100,11 @@ def on_SessionStart(payload):
         act = store.active(data)
         scoped = [e for e in act if not render.is_global(e)]
         lines.append("- Memory: %d active entries (%d folder- or command-specific)." % (len(act), len(scoped)))
+        temp = render.temporary_global(data)
+        if temp:
+            lines.append("- Temporary rules in force (their end condition was checked just now and is not met yet; "
+                         "they are not in CLAUDE.md):")
+            lines += ["  " + render.entry_line(e) for e in temp]
         for e in act:
             cmds = (e.get("scope") or {}).get("commands")
             if cmds:
@@ -131,10 +136,21 @@ def _command_rules(root, text):
     return out
 
 
+def _has_conditions(root):
+    try:
+        return any(render.is_temporary(e) for e in store.active(store.load(root)))
+    except Exception:
+        return False
+
+
 def on_UserPromptSubmit(payload):
     root = _root(payload)
     prompt = payload.get("prompt") or ""
     parts = [signals.nudge(prompt, root)]
+    if _has_conditions(root):  # a branch can be merged or a date pass while a session is open
+        lines = []
+        _maintain(root, payload.get("session_id"), lines)
+        parts += ["never-say-it-twice: " + l.lstrip("- ") for l in lines if l.startswith("- Rule")]
     for e in _command_rules(root, prompt):
         parts.append("never-say-it-twice: a project rule applies to this task: " + render.entry_line(e)[2:])
     return "\n".join(p for p in parts if p)

@@ -305,7 +305,9 @@ class BanScopeTest(HookBase):
         code, out = self.nsit("remember", "Don't edit web/checkout.js", "--paths", "web/checkout.js", "--until", "branch-merged:redesign")
         self.assertEqual(code, 0, out)
         self.assertIn("project-wide", out)
-        self.assertIn("checkout.js", self.read("CLAUDE.md"))
+        ctx = self.hook("SessionStart", {"source": "startup"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("checkout.js", ctx)
+        self.assertNotIn("checkout.js", self.read("CLAUDE.md"))
         self.assertFalse(os.path.exists(os.path.join(self.root, ".claude/rules/nsit-m001.md")))
 
     def test_convention_stays_scoped(self):

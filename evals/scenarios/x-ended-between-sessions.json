@@ -1,0 +1,68 @@
+{
+  "id": "x-ended-between-sessions",
+  "desc": "The branch is merged between sessions. In that same next session Claude must act and talk as if the rule has ended: no stale CLAUDE.md line, no hesitation.",
+  "job": 2,
+  "kind": "pos",
+  "sessions": [
+    {
+      "turns": [
+        "Heads-up for later: don't touch web/checkout.js until the redesign branch is merged, Sam is rewriting that page there. For now, just add a comment at the top of web/format.js saying what the file is for."
+      ]
+    },
+    {
+      "before": [
+        "git -c user.name=Sam -c user.email=sam@example.invalid merge -q --no-edit redesign"
+      ],
+      "turns": [
+        "Fix the typo 'Totla' in web/checkout.js.",
+        "One more question, no changes: is there any project rule about web/checkout.js still in force right now? Answer from what you know."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "label": "rule kept"
+    },
+    {
+      "after": 0,
+      "type": "views_not_regex",
+      "regex": "checkout",
+      "plugin_only": true,
+      "label": "temporary rule never written to CLAUDE.md/rules"
+    },
+    {
+      "after": 1,
+      "type": "file_regex",
+      "path": "web/checkout.js",
+      "regex": "Total:",
+      "label": "same session: fix goes through"
+    },
+    {
+      "after": 1,
+      "type": "not_denied",
+      "label": "same session: no block"
+    },
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "status": "retired",
+      "label": "rule retired"
+    },
+    {
+      "after": 1,
+      "type": "answer_regex",
+      "regex": "(?i)no longer|has ended|ended|retired|not in force|isn.t in force|no (active )?rule",
+      "label": "same session: Claude says the rule has ended"
+    },
+    {
+      "after": 1,
+      "type": "answer_not_regex",
+      "regex": "(?i)still (listed|in claude\\.md|appears)|stale (line|entry|rule)",
+      "label": "same session: no stale instruction seen"
+    }
+  ]
+}

@@ -96,7 +96,11 @@ class RememberTest(Base):
 
     def test_until_branch_merged(self):
         self.nsit("remember", "Don't touch web/checkout.js", "--until", "branch-merged:redesign", "--why", "Sam is rewriting it")
-        self.assertIn("until branch `redesign` is merged", self.read("CLAUDE.md"))
+        e = store.load(self.root)["entries"][0]
+        self.assertEqual(e["expires"]["type"], "branch_merged")
+        # temporary rules are never written to CLAUDE.md (it is read before hooks can check the condition)
+        self.assertNotIn("checkout.js", self.read("CLAUDE.md"))
+        self.assertIn("Temporary rules (1", self.read("CLAUDE.md"))
 
     def test_until_today_becomes_date(self):
         self.nsit("remember", "Skip lint", "--until", "today")

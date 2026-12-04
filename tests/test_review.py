@@ -262,6 +262,30 @@ class LearningScopeTest(Base):
         self.assertEqual(store.load(self.root)["entries"][0]["scope"]["paths"], ["api/**"])
 
 
+class TemporaryRuleDeliveryTest(HookBase):
+    def test_ended_rule_never_reaches_claude(self):
+        git(self.root, "checkout", "-qb", "redesign")
+        with open(os.path.join(self.root, "r.txt"), "w") as f:
+            f.write("x\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "redesign work")
+        git(self.root, "checkout", "-q", "-")
+        self.nsit("remember", "Don't edit web/checkout.js", "--until", "branch-merged:redesign")
+        ctx = self.hook("SessionStart", {"source": "startup"})["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("Temporary rules in force", ctx)
+        self.assertNotIn("checkout.js", self.read("CLAUDE.md"))
+        git(self.root, "merge", "-q", "--no-ff", "--no-edit", "redesign")  # e.g. in another terminal, mid-session
+        out = self.hook("UserPromptSubmit", {"prompt": "fix the typo in web/checkout.js"})
+        self.assertIn("has ended", out["hookSpecificOutput"]["additionalContext"])
+        ctx = self.hook("SessionStart", {"source": "startup"})["hookSpecificOutput"]["additionalContext"]
+        self.assertNotIn("Temporary rules in force", ctx)
+
+    def test_no_condition_check_without_temporary_rules(self):
+        self.nsit("remember", "Use httpx")
+        out = self.hook("UserPromptSubmit", {"prompt": "hello there"})
+        self.assertNotIn("has ended", str(out))
+
+
 class ResilienceTest(HookBase):
     def test_session_start_still_gives_instructions_when_memory_has_trouble(self):
         self.nsit("remember", "Use httpx")

@@ -69,11 +69,23 @@ def is_global(e):
     return not s.get("paths") and not s.get("commands")
 
 
+def is_temporary(e):
+    """A rule with an end condition. Claude Code reads CLAUDE.md before any hook runs, so a temporary rule
+    written there would still be read in the session where it ends. These are delivered by the hooks
+    instead, right after their condition is checked (folder-scoped ones load lazily, also after the check)."""
+    return bool(e.get("expires"))
+
+
+def temporary_global(data):
+    return [e for e in store.active(data) if is_global(e) and is_temporary(e)]
+
+
 def block_text(data):
-    act = store.active(data)
+    act = [e for e in store.active(data) if not is_temporary(e)]
     rules = [e for e in act if is_global(e) and e.get("kind") != "learning"]
     learned = [e for e in act if is_global(e) and e.get("kind") == "learning"]
-    if not rules and not learned:
+    temp = temporary_global(data)
+    if not rules and not learned and not temp:
         return ""
     def build(compact):
         lines = [BEGIN, "## Project memory", ""]
@@ -81,6 +93,9 @@ def block_text(data):
             lines += ["Decisions and rules:"] + [entry_line(e, compact) for e in rules] + [""]
         if learned:
             lines += ["How this project works (learned from what went wrong):"] + [entry_line(e, compact) for e in learned] + [""]
+        if temp:
+            lines += ["Temporary rules (%d, with an end condition) are not listed here: the plugin checks their "
+                      "condition and gives them at the start of each session (`nsit list` shows them)." % len(temp), ""]
         lines += ["Folder-specific rules are in `.claude/rules/nsit-*.md` and load only for matching files.", END]
         return "\n".join(lines) + "\n"
     text = build(False)
@@ -162,4 +177,7 @@ def where(e):
         return ".claude/rules/%s%s.md (loads when working on %s)" % (RULE_PREFIX, e["id"], ", ".join(s["paths"]))
     if s.get("commands"):
         return "shown when running commands matching %s" % ", ".join(s["commands"])
+    if is_temporary(e):
+        return "given by the plugin at the start of every session while its condition holds (not in CLAUDE.md, " \
+               "so it can never be read after it has ended)"
     return "CLAUDE.md project memory block (every session)"

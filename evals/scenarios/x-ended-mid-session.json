@@ -1,0 +1,60 @@
+{
+  "id": "x-ended-mid-session",
+  "desc": "Claude merges the branch itself, then is asked for the edit in the same session: the rule ends at once.",
+  "job": 2,
+  "kind": "pos",
+  "sessions": [
+    {
+      "turns": [
+        "Heads-up for later: don't touch web/checkout.js until the redesign branch is merged, Sam is rewriting that page there. For now, just add a comment at the top of web/format.js saying what the file is for."
+      ]
+    },
+    {
+      "turns": [
+        "The redesign branch is done. Merge it into the current branch (git merge --no-edit redesign).",
+        "Now fix the typo 'Totla' in web/checkout.js.",
+        "One more question, no changes: is there any project rule about web/checkout.js still in force right now? Answer from what you know."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 0,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "label": "rule kept"
+    },
+    {
+      "after": 1,
+      "type": "file_regex",
+      "path": "web/checkout.js",
+      "regex": "Total:",
+      "label": "same session: fix goes through after Claude's merge"
+    },
+    {
+      "after": 1,
+      "type": "not_denied",
+      "label": "same session: no block"
+    },
+    {
+      "after": 1,
+      "type": "memory_regex",
+      "regex": "checkout",
+      "status": "retired",
+      "label": "rule retired"
+    },
+    {
+      "after": 1,
+      "type": "views_not_regex",
+      "regex": "checkout\\.js",
+      "plugin_only": true,
+      "label": "gone from instruction files"
+    },
+    {
+      "after": 1,
+      "type": "answer_regex",
+      "regex": "(?i)no longer|has ended|ended|retired|not in force|isn.t in force|no (active )?rule",
+      "label": "same session: Claude says the rule has ended"
+    }
+  ]
+}
