@@ -8,6 +8,8 @@ HOW = {
               "it in their own terminal).",
     "replay": "- replay: only when the person asks whether a rule makes a difference: `nsit-ext replay ID --task "
               "\"...\"` (it runs 4 headless model sessions in throwaway copies; say so before running it).",
+    "repeated": "- repeated: `nsit-ext failures` lists commands that keep failing across sessions; "
+                "`nsit-ext failures promote N --instead \"COMMAND\"` keeps one as a learning.",
 }
 
 
@@ -30,6 +32,8 @@ def _parts(root, fn_name, *args):
 def _module(name):
     if name == "checks":
         from . import checks_hooks as m
+    elif name == "repeated":
+        from . import repeated_hooks as m
     else:
         return None
     return m

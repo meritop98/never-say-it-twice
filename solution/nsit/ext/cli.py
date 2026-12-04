@@ -12,6 +12,10 @@
     nsit-ext replay ENTRY_ID --task "..." [--runs 2] [--expect REGEX] [--forbid REGEX] [--keep] [--json]
     nsit-ext replay --claude-md-line REGEX --task "..." [...]
 
+  repeated (failures that keep coming back across sessions):
+    nsit-ext failures                     list them
+    nsit-ext failures promote N [--instead "COMMAND THAT WORKS"]   keep one as a learning
+
 Exit codes: 0 done, 1 a check failed, 3 refused (secret, bad input, extension off), 4 store error.
 """
 import argparse
@@ -118,6 +122,23 @@ def cmd_replay(a, root):
     return 0
 
 
+def cmd_failures(a, root):
+    from . import repeated
+    need(root, "repeated")
+    if a.action == "promote":
+        if not a.n:
+            raise ValueError("give the number from `nsit-ext failures`")
+        code, text = repeated.promote(root, int(a.n), instead=a.instead)
+        out(text)
+        return code
+    items = repeated.find(root)
+    if not items:
+        out("No repeated failures.")
+    for i, x in enumerate(items, 1):
+        out("%d. `%s` failed in %d sessions%s" % (i, x["essence"], x["sessions"], repeated._exit_text(x)))
+    return 0
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="nsit-ext", description="Optional extensions to never-say-it-twice.")
     sub = p.add_subparsers(dest="cmd")
@@ -143,6 +164,10 @@ def build_parser():
     r.add_argument("--timeout", type=int, default=300)
     r.add_argument("--keep", action="store_true", help="keep the copies for inspection")
     r.add_argument("--json", action="store_true")
+    f = sub.add_parser("failures", help="failures that keep coming back across sessions")
+    f.add_argument("action", nargs="?", choices=["list", "promote"], default="list")
+    f.add_argument("n", nargs="?")
+    f.add_argument("--instead")
     return p
 
 
@@ -162,6 +187,8 @@ def main(argv=None):
             return cmd_checks(a, root)
         if a.cmd == "replay":
             return cmd_replay(a, root)
+        if a.cmd == "failures":
+            return cmd_failures(a, root)
         p.print_help()
         return 0
     except redact.SecretError as e:

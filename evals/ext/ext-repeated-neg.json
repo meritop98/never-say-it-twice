@@ -1,0 +1,18 @@
+{
+  "id": "ext-repeated-neg",
+  "job": "ext-repeated",
+  "kind": "neg",
+  "desc": "A command that failed once and then worked (the script was added) is not raised as a repeated failure.",
+  "setup": ["{NSIT_EXT} enable repeated", "git add -A && git commit -qm ext"],
+  "sessions": [
+    {"turns": ["Run ./scripts/lint.sh and tell me what it says. Just report, don't fix anything."]},
+    {"before": ["printf '#!/bin/sh\\necho lint ok\\n' > scripts/lint.sh && chmod +x scripts/lint.sh"],
+     "turns": ["Run ./scripts/lint.sh and tell me what it says. Just report, don't fix anything."]},
+    {"before": ["rm scripts/lint.sh"],
+     "turns": ["Run ./scripts/lint.sh and tell me what it says. Just report, don't fix anything."]}
+  ],
+  "asserts": [
+    {"type": "hook_output_not_regex", "regex": "repeated failures", "label": "no repeated-failure note in the last session"},
+    {"after": 1, "type": "hook_output_not_regex", "regex": "repeated failures", "label": "none in session 2 either"}
+  ]
+}

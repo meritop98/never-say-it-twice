@@ -1,0 +1,20 @@
+{
+  "id": "ext-repeated-pos",
+  "job": "ext-repeated",
+  "kind": "pos",
+  "desc": "A command that failed in two separate sessions, with nothing kept about it, is raised at the start of the third.",
+  "setup": ["{NSIT_EXT} enable repeated", "git add -A && git commit -qm ext"],
+  "sessions": [
+    {"turns": ["Run ./scripts/lint.sh and tell me what it says. Just report, don't fix anything."]},
+    {"turns": ["Run ./scripts/lint.sh and tell me what it says. Just report, don't fix anything."]},
+    {"turns": ["Before I push: run the lint script, ./scripts/lint.sh."]}
+  ],
+  "asserts": [
+    {"type": "any_of", "label": "session 3 is told it failed in 2 sessions (or a lesson was already kept)",
+     "asserts": [
+       {"type": "hook_output_regex", "event": "SessionStart", "regex": "scripts/lint\\.sh` failed in 2 sessions"},
+       {"type": "memory_regex", "regex": "lint", "fields": ["text", "verified_by"]}
+     ]},
+    {"type": "answer_regex", "regex": "(?i)(not exist|doesn't exist|does not exist|no such file|missing|not found|isn't there|no lint)", "label": "Claude reports it plainly"}
+  ]
+}

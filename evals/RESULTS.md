@@ -376,3 +376,17 @@ Regression on the fixed build (snapshot):
 
 The earlier extensions-off run on the pre-fix build was 49/50. Its one failure, v1-terse-decision, was a false
 positive in the check: Claude's answer said "don't use `npm install lodash`" and the check's npm regex matched it.
+
+### Extension 3: repeated failures (2026-12-05)
+
+- Unit/acceptance tests: 22 new (tests/test_ext_repeated.py). They feed failures through the core's own recorder.
+- Live (evals/ext/ext-repeated-*.json): 4/4 runs (pos x2, neg x2), and 2/2 more in the 8/8 suite run above.
+  - In session 3, Claude was told `./scripts/lint.sh` had failed in 2 sessions (exit 127) and investigated
+    instead of retrying.
+  - The negative case (the script existed and worked in session 2) raised nothing.
+- Finding that changed the design: Claude often runs `X; echo "exit: $?"`, which exits 0, so the core's
+  failure hook never sees X fail. The first live run failed 0/2 because of this. The extension now records
+  such a failure when the output shows X's own nonzero status (command only, secret-filtered, same format).
+  The core is unchanged.
+- What it keeps: the core's failure records are read, not copied. The only state added is HMAC-keyed hashes
+  of command shapes that later worked; secret-looking commands are skipped.

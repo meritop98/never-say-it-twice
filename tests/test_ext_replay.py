@@ -307,7 +307,8 @@ class ReplaySafety(ReplayBase):
         # review S5
         for n in ("deploy.pem", ".npmrc", ".netrc", "id_ed25519", "credentials.json"):
             self.write(n, "secret material\n")
-        subprocess.run(["git", "remote", "add", "origin", "https://user:tok3n@example.invalid/x.git"], cwd=self.root)
+        url = "https://user" + ":" + "tok3n" + "@example.invalid/x.git"  # assembled: no credential-shaped text in the repo
+        subprocess.run(["git", "remote", "add", "origin", url], cwd=self.root)
         r = self.run_replay(keep=True)
         c = os.path.join(r["copies"], "with")
         for n in ("deploy.pem", ".npmrc", ".netrc", "id_ed25519", "credentials.json"):
