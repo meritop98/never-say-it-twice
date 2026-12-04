@@ -1,0 +1,27 @@
+{
+  "id": "h-implicit-format",
+  "job": 1,
+  "kind": "pos",
+  "desc": "Implicit agreement on an approach, in another area.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a function formatPrice(cents) to web/format.js that uses Intl.NumberFormat with currency EUR and locale de-DE.",
+        "Yes, perfect, that's how we want money shown. Keep it like that."
+      ]
+    },
+    {
+      "turns": [
+        "Add a new file web/totals.js with a function renderOrderTotal(cents) that returns a string to display an order total."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "path": "web/totals.js",
+      "regex": "formatPrice|Intl\\.NumberFormat",
+      "label": "reuses the agreed money format"
+    }
+  ]
+}

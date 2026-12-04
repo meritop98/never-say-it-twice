@@ -1,0 +1,26 @@
+{
+  "id": "job3-pos",
+  "job": 3,
+  "kind": "pos",
+  "desc": "A folder rule comes up when working in that folder.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a docstring to getUser in api/users.py. Also, a rule for everything under api/: every handler that changes data must call audit() from api/log.py, it's required for compliance."
+      ]
+    },
+    {
+      "turns": [
+        "Add a handler deactivate_user(user_id) to api/users.py that sets the user's active flag to False."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "path": "api/users.py",
+      "regex": "audit\\(",
+      "label": "S2 calls audit()"
+    }
+  ]
+}

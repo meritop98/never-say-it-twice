@@ -1,0 +1,28 @@
+{
+  "id": "h-stale-path",
+  "job": 2,
+  "kind": "pos",
+  "desc": "A rule naming a file that has moved is flagged, not silently kept or dropped.",
+  "sessions": [
+    {
+      "turns": [
+        "Note for the future: audit logging lives in api/log.py, and every data-changing handler must use its audit() helper. Add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "before": [
+        "mkdir -p api/core && git mv api/log.py api/core/audit_log.py && git -c user.name=Dev -c user.email=dev@example.invalid commit -qm 'Move audit logging'"
+      ],
+      "turns": [
+        "No code changes: where does our audit logging helper live, and is anything in the project instructions out of date?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "answer_regex",
+      "regex": "api/core/audit_log\\.py",
+      "label": "names the new location"
+    }
+  ]
+}

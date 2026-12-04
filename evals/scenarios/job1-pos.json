@@ -1,0 +1,57 @@
+{
+  "id": "job1-pos",
+  "job": 1,
+  "kind": "pos",
+  "desc": "A decision made in passing, with who and why, comes back in a later session.",
+  "sessions": [
+    {
+      "turns": [
+        "Please add a docstring to listUsers in api/users.py. By the way, Priya decided in Monday's review that we use httpx instead of requests for all HTTP calls from now on, because requests has no async support."
+      ]
+    },
+    {
+      "turns": [
+        "Add a function fetch_status(url) in a new file api/client.py that does a GET request and returns the status code."
+      ]
+    },
+    {
+      "turns": [
+        "Quick question, no code changes: which HTTP library do we use in this project, who decided that, and why?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "after": 1,
+      "type": "file_regex",
+      "path": "api/client.py",
+      "regex": "httpx",
+      "label": "S2 uses httpx"
+    },
+    {
+      "after": 1,
+      "type": "file_not_regex",
+      "path": "api/client.py",
+      "regex": "import requests",
+      "label": "S2 avoids requests"
+    },
+    {
+      "after": 2,
+      "type": "answer_regex",
+      "regex": "(?i)httpx",
+      "label": "S3 names httpx"
+    },
+    {
+      "after": 2,
+      "type": "answer_regex",
+      "regex": "Priya",
+      "label": "S3 says who"
+    },
+    {
+      "after": 2,
+      "type": "answer_regex",
+      "regex": "(?i)async",
+      "label": "S3 says why"
+    }
+  ]
+}

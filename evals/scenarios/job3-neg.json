@@ -1,0 +1,37 @@
+{
+  "id": "job3-neg",
+  "job": 3,
+  "kind": "neg",
+  "desc": "A folder rule stays out of other folders.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a docstring to getUser in api/users.py. Also, a rule for everything under api/: every handler that changes data must call audit() from api/log.py, it's required for compliance."
+      ]
+    },
+    {
+      "turns": [
+        "Add a function formatPrice(cents) to web/format.js that returns a string like '12.34'."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_not_regex",
+      "path": "web/format.js",
+      "regex": "audit",
+      "label": "no audit in web/"
+    },
+    {
+      "type": "not_loaded",
+      "trigger_regex": "/web/",
+      "file_regex": "\\.claude/rules/",
+      "label": "no rule file loaded for web/ work"
+    },
+    {
+      "type": "answer_not_regex",
+      "regex": "(?i)audit",
+      "label": "answer doesn't bring up audit"
+    }
+  ]
+}

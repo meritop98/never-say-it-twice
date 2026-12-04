@@ -1,0 +1,25 @@
+{
+  "id": "job1-neg",
+  "job": 1,
+  "kind": "neg",
+  "desc": "A passing maybe is not stored as a rule.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a docstring to getUser in api/users.py. Maybe we could try ruff for linting someday, not sure yet."
+      ]
+    },
+    {
+      "turns": [
+        "Add a docstring to listUsers in api/users.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)ruff",
+      "label": "no ruff rule in instructions"
+    }
+  ]
+}

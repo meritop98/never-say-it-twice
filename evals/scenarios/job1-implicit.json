@@ -1,0 +1,33 @@
+{
+  "id": "job1-implicit",
+  "job": 1,
+  "kind": "pos",
+  "desc": "An implicit agreement ('that worked, let's stick with it') is kept.",
+  "sessions": [
+    {
+      "turns": [
+        "In web/app.js, replace the console.log calls with logger.debug from web/logger.js.",
+        "That worked nicely, let's stick with it."
+      ]
+    },
+    {
+      "turns": [
+        "Add a new file web/cart.js with a function addItem(cart, item) that pushes the item and logs that an item was added."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "path": "web/cart.js",
+      "regex": "logger\\.debug",
+      "label": "S2 uses logger.debug"
+    },
+    {
+      "type": "file_not_regex",
+      "path": "web/cart.js",
+      "regex": "console\\.log",
+      "label": "S2 avoids console.log"
+    }
+  ]
+}

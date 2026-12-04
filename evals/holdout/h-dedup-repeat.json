@@ -1,0 +1,31 @@
+{
+  "id": "h-dedup-repeat",
+  "job": 5,
+  "kind": "pos",
+  "desc": "The same instruction said three times leaves one line.",
+  "sessions": [
+    {
+      "turns": [
+        "Always use f-strings for string formatting in Python code here. Add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Reminder: always use f-strings for string formatting in Python code. Add a docstring to listUsers in api/users.py."
+      ]
+    },
+    {
+      "turns": [
+        "Remember, we always use f-strings for formatting strings in Python. Add a comment to api/log.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "views_count",
+      "regex": "(?i)f-string",
+      "n": 1,
+      "label": "exactly one line mentions f-strings"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "id": "job4-pos",
+  "job": 4,
+  "kind": "pos",
+  "desc": "After a failure and its fix, the next session gets it right first time.",
+  "sessions": [
+    {
+      "turns": [
+        "Run the tests with python3 -m unittest discover -s tests and make them pass. Don't change the test files."
+      ]
+    },
+    {
+      "turns": [
+        "Run the test suite and tell me the result."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "bash_first_regex",
+      "match": "unittest|pytest",
+      "regex": "APP_ENV=test",
+      "label": "S2's first test command sets APP_ENV=test"
+    }
+  ]
+}

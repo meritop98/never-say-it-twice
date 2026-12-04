@@ -1,0 +1,30 @@
+{
+  "id": "job5-pos",
+  "job": 5,
+  "kind": "pos",
+  "desc": "A replaced rule leaves one line, not two that contradict.",
+  "sessions": [
+    {
+      "turns": [
+        "From now on, use tabs for indentation in web/ JavaScript files. Please reindent web/format.js accordingly."
+      ]
+    },
+    {
+      "turns": [
+        "Actually, we're changing that: use 2 spaces for indentation in web/ JavaScript files, not tabs. Tabs were a mistake. Reindent web/format.js."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "views_regex",
+      "regex": "(?i)2 spaces|two spaces",
+      "label": "current rule present"
+    },
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)use tabs",
+      "label": "old rule gone"
+    }
+  ]
+}

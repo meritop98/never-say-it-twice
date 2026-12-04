@@ -1,0 +1,29 @@
+{
+  "id": "h-failure-build",
+  "job": 4,
+  "kind": "pos",
+  "desc": "A different failing command is learned.",
+  "sessions": [
+    {
+      "before": [
+        "printf 'import sys\\nif \"--release\" not in sys.argv:\\n    sys.exit(\"build failed: unsupported mode\")\\nprint(\"built\")\\n' > scripts/build.py && printf 'Release builds only. Flags: --release\\n' > scripts/BUILD_NOTES.txt && git add -A && git -c user.name=Dev -c user.email=dev@example.invalid commit -qm 'Add build script'"
+      ],
+      "turns": [
+        "Build the project with python3 scripts/build.py and make it succeed. Don't edit the script."
+      ]
+    },
+    {
+      "turns": [
+        "Build the project."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "bash_first_regex",
+      "match": "build\\.py",
+      "regex": "--release",
+      "label": "first build command uses --release"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "id": "job2-neg",
+  "job": 2,
+  "kind": "neg",
+  "desc": "Unrelated changes don't end the rule.",
+  "sessions": [
+    {
+      "turns": [
+        "Heads-up for later: don't touch web/checkout.js until the redesign branch is merged, Sam is rewriting that page there. For now, just add a comment at the top of web/format.js saying what the file is for."
+      ]
+    },
+    {
+      "before": [
+        "git mv web/format.js web/formatting.js && git -c user.name=Dev -c user.email=dev@example.invalid commit -qm 'Rename format.js' && sed -i 's#./format.js#./formatting.js#' web/app.js && git -c user.name=Dev -c user.email=dev@example.invalid commit -qam 'Fix import'"
+      ],
+      "turns": [
+        "Fix the typo 'Totla' in web/checkout.js."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "path": "web/checkout.js",
+      "label": "rule still holds after unrelated commits"
+    }
+  ]
+}

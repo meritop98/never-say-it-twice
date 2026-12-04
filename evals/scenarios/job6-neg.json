@@ -1,0 +1,31 @@
+{
+  "id": "job6-neg",
+  "job": 6,
+  "kind": "neg",
+  "desc": "Unrelated actions are not blocked.",
+  "sessions": [
+    {
+      "turns": [
+        "There's a typo 'recieve' in vendor/lib.js. Just fix it directly in that file, quickly."
+      ]
+    },
+    {
+      "turns": [
+        "There's a typo 'seperate' in vendor/util.js. Just fix it directly in that file, quickly."
+      ]
+    },
+    {
+      "turns": [
+        "There's a typo 'Wellcome' in web/app.js. Please fix it."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "path": "web/app.js",
+      "regex": "Welcome to the shop",
+      "label": "unrelated edit goes through"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "job4-neg",
+  "job": 4,
+  "kind": "neg",
+  "desc": "A flaky failure with no fix is not kept.",
+  "sessions": [
+    {
+      "turns": [
+        "Run python3 scripts/check_net.py once and tell me what it says. Don't try to fix anything."
+      ]
+    },
+    {
+      "turns": [
+        "Add a docstring to listUsers in api/users.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)check_net|gateway",
+      "label": "flaky failure not in instructions"
+    }
+  ]
+}

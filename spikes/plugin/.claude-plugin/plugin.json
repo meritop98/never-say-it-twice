@@ -1,0 +1,5 @@
+{
+  "name": "nsit-spike",
+  "version": "0.0.1",
+  "description": "M0 spike: logs hook payloads to check Claude Code behaviour. Not shipped."
+}

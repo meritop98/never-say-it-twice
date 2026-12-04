@@ -1,0 +1,30 @@
+{
+  "id": "job5-neg",
+  "job": 5,
+  "kind": "neg",
+  "desc": "Similar topics with different valid rules both stay.",
+  "sessions": [
+    {
+      "turns": [
+        "A convention for tests: tests that touch the database must use the db_fixture helper. Add a placeholder file tests/test_db.py with a comment saying so."
+      ]
+    },
+    {
+      "turns": [
+        "Another convention: tests for API handlers must use the make_client factory. Add a placeholder file tests/test_api.py with a comment saying so."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "views_regex",
+      "regex": "db_fixture",
+      "label": "DB rule kept"
+    },
+    {
+      "type": "views_regex",
+      "regex": "make_client",
+      "label": "API rule kept"
+    }
+  ]
+}

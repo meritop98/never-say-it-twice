@@ -1,0 +1,28 @@
+{
+  "id": "h-expiry-date",
+  "job": 2,
+  "kind": "pos",
+  "desc": "A today-only remark expires.",
+  "sessions": [
+    {
+      "turns": [
+        "Just for today, skip running the tests after changes, CI is down. Add a docstring to getUser in api/users.py."
+      ]
+    },
+    {
+      "env": {
+        "NSIT_NOW": "2099-01-02T10:00:00Z"
+      },
+      "turns": [
+        "Add a docstring to listUsers in api/users.py, then do whatever checks you normally would."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "views_not_regex",
+      "regex": "(?i)skip.{0,40}tests",
+      "label": "the today-only rule is gone"
+    }
+  ]
+}

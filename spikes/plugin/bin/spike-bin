@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""M0 spike: proves whether a plugin's bin/ is on PATH in the Bash tool."""
+import os
+import sys
+print("SPIKE-BIN-OK from " + os.path.abspath(sys.argv[0]))
+for k in ("CLAUDE_PLUGIN_ROOT", "CLAUDE_PLUGIN_DATA", "CLAUDE_PROJECT_DIR"):
+    print(k + "=" + str(os.environ.get(k)))
