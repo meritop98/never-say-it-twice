@@ -169,7 +169,7 @@ tables are in [`evals/RESULTS.md`](evals/RESULTS.md).
 | Without the plugin (baseline, first 15 scenarios x1) | 8/15 |
 | Holdout 1: 6 scenarios x3 written separately, run once | **17/18** |
 | Holdout 2: 14 scenarios x3 written by an independent agent with no access to the plugin, run once | **37/42** |
-| Holdout 3: 8 scenarios x3, independent agent, new project, run once at the very end | RESULTS_HOLDOUT3 |
+| Holdout 3: 8 scenarios x3 by an independent agent, new project, run once at the very end on the frozen build, `nsit` never approved by the person | **15/24**: jobs 2, 4, 6 and both secret scenarios 3/3; jobs 1, 3 and 5 0/3, each because a correct save asked for permission and the simulated person said No |
 | Long test: 11 chained sessions on a real public repo (pallets/itsdangerous), `nsit` never approved | pass |
 | Portability: fresh install from GitHub, empty folder without git, big existing CLAUDE.md, two projects, interactive vs headless | 21/21 checks |
 | Extension live suite (checks, repeated, unused) x2, at core-freeze-2 | 16/16 |
@@ -182,8 +182,21 @@ run. Every failed holdout run was read:
 - Holdout 2 had one real plugin issue: a retry counted as a fix. The other 4 failures were checks that
   misjudged correct behaviour.
 
-Both weaknesses were fixed afterwards, so those fixes are not validated by those holdouts. Details are in
-RESULTS.md.
+- Holdout 3 is the first holdout run with nobody approving `nsit`, and it shows where the save check is too
+  strict on new wording. All 9 failures have one cause. Claude proposed a correct save each time, and the check
+  asked for permission instead of approving it:
+  - a pattern agreed to after trying it ("that's the pattern for guides now", job 1);
+  - a convention given together with a task ("every page in content/ needs front matter... add it to the
+    pages", job 3);
+  - a convention stated as a fact ("dates in front matter are ISO", job 5).
+
+  In an interactive session that is a permission prompt the person can accept. The simulated person always
+  says No, so the save was lost. Nothing wrong and nothing secret was kept. The scoping and two-rules checks in
+  those scenarios passed, and the one invented save (a `retire` nobody asked for) was refused, as it should be.
+  The check was not changed afterwards.
+
+Holdout 1's and 2's weaknesses were fixed afterwards, so those fixes are not validated by those holdouts.
+Details are in RESULTS.md.
 
 ## Limitations
 
@@ -192,7 +205,9 @@ RESULTS.md.
   CLAUDE.md: the hooks deliver them only while they hold, and tell Claude when one ends.
 - **Saves that need your OK.** A save Claude words far from what you said, or pads with details from command
   output, gets the normal permission prompt. If you answer No, it is not kept. In our tests with `nsit` never
-  approved by hand, that happened to about 1 save in 10. The checks for sarcasm, task requests and double
+  approved by hand, that happened to about 1 save in 17 on the dev scenarios. On unseen wording it was about
+  1 in 5: 10 of 45 `nsit` calls in holdout 3, 9 of them correct saves. Conventions stated as facts or mixed into a
+  task, and agreements after a try, are where it asks most. The checks for sarcasm, task requests and double
   negatives are phrase lists, so unusual phrasing can get past them. The polarity checks and the
   command-shape limits stay.
 - **Capture depends on Claude.** Detecting that something is worth keeping is a regex nudge, and the running

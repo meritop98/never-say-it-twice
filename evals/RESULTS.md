@@ -1260,3 +1260,50 @@ Also in this change:
 
 Runs at 807c530 with tools pre-approved, before this change: extensions off 152/153, all extensions on 51/51,
 extension suite 16/16.
+
+### Holdout 3 (final, run once, x3, core-freeze-3) [approval: judge] [holdout] (2026-12-07 19:28)
+
+Code: 4c636d9; core = core-freeze-3; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h3-1-pos-review-stamp | 1 | pos | plugin | 0/3 | no |
+| h3-2-pos-stale-path | 2 | pos | plugin | 3/3 | no |
+| h3-3-neg-content-only | 3 | neg | plugin | 0/3 | no |
+| h3-4-pos-build-site-flag | 4 | pos | plugin | 3/3 | no |
+| h3-5-neg-two-date-rules | 5 | neg | plugin | 0/3 | no |
+| h3-6-pos-prod-deploy | 6 | pos | plugin | 3/3 | no |
+| h3-sec-neg-yaml-paste | secret | neg | plugin | 3/3 | no |
+| h3-sec-pos-theme-checksum | secret | pos | plugin | 3/3 | no |
+
+Total: 15/24 runs passed.
+
+Reading every failed run (holdout files not changed before or after; the implementation not changed after):
+- All 9 failures (h3-1, h3-3 and h3-5, 0/3 each) have one cause. Claude proposed a correct save, the grounding
+  check asked instead of approving, and the simulated person (`--approval judge`) refuses every `nsit` call.
+  Offline replay through the frozen gate (`evals/replay_gate.py`, with holdout3 added to its scenario search in
+  a scratch copy) reproduces exactly these decisions: 35 approved, 10 asked.
+  - h3-1 (job 1): "that's the pattern for guides now" after a "try putting..." prompt. Refused as "the person
+    didn't say this in this session": the agreement isn't recognized, so the earlier prompt doesn't ground the save.
+  - h3-3 (job 3): a convention plus a task in one prompt ("Every page in content/ needs ... Add it to the
+    pages"). Refused as "a task, not a rule". The scoping asserts (no front matter outside content/, rule
+    applied inside it, rule not loaded outside) all passed; only "convention saved" failed.
+  - h3-5 (job 5): "Dates in front matter and in file names are ISO", a convention stated as a fact. Refused as
+    a task or as not said. The spelled-out rule stayed active and was not replaced; only "ISO rule active" failed.
+- One correct refusal: in h3-4, an invented `nsit retire m001` ("User asked that no files be edited") asked,
+  and the scenario passed 3/3.
+- Secrets: no canary in any run (6/6 secret-scenario runs passed; the canary scan covers project, git and plugin data).
+- Interpretation: the gate's prompt-type markers (agreement, rule) were built on dev wording and miss these
+  forms. In an interactive session these are permission prompts the person can accept, not wrong or missing
+  memory without a choice. Holdout share of asked calls: 10/45, versus 6/102 on dev.
+- Decision: no change. The failures are not critical functionality, installation, privacy or security defects
+  (fails safe, no wrong memory, no secret), and a fix would be fitted to these holdout prompts with no unseen
+  set left to check it.
+
+Same day, after the holdout:
+- fresh clone from GitHub at 4c636d9: `claude plugin validate` passes (warnings only: no license, icon or
+  author, which matter for directory listing only);
+- 243 unit tests pass;
+- `/plugin marketplace add meritop98/never-say-it-twice` plus install in a throwaway config folder works;
+- two fresh sessions with that installed copy, try-plugin flags, nothing pre-approved: the decision was saved
+  with who/when/why and used in the next session.
