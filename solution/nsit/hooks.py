@@ -209,7 +209,12 @@ def on_PostToolUse(payload):
         return None
     root = _root(payload)
     cmd = (payload.get("tool_input") or {}).get("command") or ""
-    parts = [failures.on_success(root, payload.get("session_id"), cmd)]
+    masked = failures.masked_exit(cmd, payload.get("tool_response"))
+    if masked:  # the shell reported success, but the command itself failed: learn from it like any failure
+        failures.on_failure(root, payload.get("session_id"), cmd, "Exit code %d" % masked)
+        parts = []
+    else:
+        parts = [failures.on_success(root, payload.get("session_id"), cmd)]
     if GIT_CHANGES.search(cmd):
         lines = []
         _maintain(root, payload.get("session_id"), lines)

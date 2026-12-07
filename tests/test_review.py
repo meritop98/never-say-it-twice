@@ -300,6 +300,54 @@ class RetryIsNotAFixTest(unittest.TestCase):
         self.assertTrue(f.related("npm test", "pnpm test"))
 
 
+class MaskedExitTest(HookBase):
+    """`X; echo "exit: $?"` exits 0 even when X failed: the core must still learn from it (job 4)."""
+
+    def post(self, cmd, stdout, stderr=""):
+        return self.hook("PostToolUse", {"tool_name": "Bash", "tool_input": {"command": cmd},
+                                         "tool_response": {"stdout": stdout, "stderr": stderr}})
+
+    def test_recognised_forms(self):
+        from nsit.failures import masked_exit as m
+        r = lambda out: {"stdout": out, "stderr": ""}
+        self.assertEqual(m('./lint.sh; echo "exit: $?"', r("sh: not found\nexit: 127\n")), 127)
+        self.assertEqual(m("npm test; echo \"EXIT=$?\"", r("EXIT=1")), 1)
+        self.assertEqual(m("make test 2>&1 | tail -5; echo rc=$?", r("rc=2\n")), 2)
+        self.assertEqual(m("pytest -q\necho exit code: $?", r("exit code: 4")), 4)
+        self.assertEqual(m("python3 x.py; echo $?", r("Traceback...\n1\n")), 1)
+        self.assertEqual(m("make test || echo \"failed with $?\"", r("failed with 2")), None)  # no clear label: not guessed
+        self.assertIsNone(m('make test; echo "exit: $?"', r("ok\nexit: 0\n")))
+        self.assertIsNone(m("cat log.txt", r("exit: 127")))  # no echo of $?: the output is just data
+        self.assertIsNone(m('x; echo "exit: $?"', None))
+
+    def test_masked_failure_then_fix_gives_the_learning_nudge(self):
+        self.post('npm test; echo "exit: $?"', "sh: npm: not found\nexit: 127\n")
+        out = self.post("make test", "ok\n")
+        ctx = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("failed (exit 127)", ctx)
+        self.assertIn("--kind learning", ctx)
+
+    def test_masked_failure_is_not_counted_as_a_success(self):
+        out = self.post('npm test; echo "exit: $?"', "exit: 127\n")
+        self.assertEqual(out, {})
+
+    def test_masked_success_is_a_success(self):
+        self.post('make test; echo "exit: $?"', "exit: 0\n")
+        self.assertEqual(self.post("make check", "ok\n"), {})
+
+    def test_retry_after_masked_failure_is_not_a_fix(self):
+        self.post('npm test; echo "exit: $?"', "exit: 1\n")
+        self.assertEqual(self.post("npm test 2>&1 | tail -20", "ok\n"), {})
+
+    def test_output_is_never_kept(self):
+        tok = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+        self.post('./deploy.sh; echo "exit: $?"', "auth failed for %s\nexit: 1\n" % tok)
+        for d, _, files in os.walk(self.data_dir):
+            for fn in files:
+                with open(os.path.join(d, fn)) as f:
+                    self.assertNotIn(tok, f.read())
+
+
 class ResilienceTest(HookBase):
     def test_session_start_still_gives_instructions_when_memory_has_trouble(self):
         self.nsit("remember", "Use httpx")

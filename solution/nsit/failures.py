@@ -69,6 +69,32 @@ def essence(cmd):
     return " ".join(toks)
 
 
+ECHO_STATUS = re.compile(r"""(?:;|&&|\|\||\n)\s*echo\s+(["']?)([^"'\n]*)\$\?""")
+SHOWN_STATUS = re.compile(r"(?im)^\W*(?:exit(?:[ _]?(?:code|status))?|rc|status|return code|code)\s*[:=]?\s*([0-9]{1,3})\W*$")
+
+
+def masked_exit(cmd, response):
+    """`X; echo "exit: $?"` always exits 0, so it never reaches the failure hook even when X failed. Returns X's
+    own status when the command echoes it and the output shows it nonzero; None otherwise."""
+    m = None
+    for m in ECHO_STATUS.finditer(cmd or ""):
+        pass
+    if not m:
+        return None
+    if isinstance(response, str):
+        text = response
+    elif isinstance(response, dict):
+        text = "\n".join(str(response.get(k) or "") for k in ("stdout", "stderr", "output"))
+    else:
+        return None
+    codes = [int(c) for c in SHOWN_STATUS.findall(text)]
+    if not codes and not m.group(2).strip():  # a bare `echo $?`: its line is just the number
+        lines = [l.strip() for l in (response.get("stdout") if isinstance(response, dict) else text or "").splitlines() if l.strip()]
+        if lines and re.match(r"^[0-9]{1,3}$", lines[-1]):
+            codes = [int(lines[-1])]
+    return codes[-1] if codes and codes[-1] != 0 else None
+
+
 def related(failed, ok):
     """A success that may fix a failure: a related command that runs differently. The same command run
     again (only output plumbing changed) is a retry: whatever happened was flaky, there is nothing to learn."""

@@ -3,6 +3,7 @@ Failures are fed through the core's own recorder, exactly as its PostToolUseFail
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -11,6 +12,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from test_ext_checks import ExtBase, context, ext_hook  # noqa: E402
+from test_core import SOL  # noqa: E402
 from nsit import failures, store  # noqa: E402
 from nsit.ext import repeated  # noqa: E402
 
@@ -135,8 +137,12 @@ class Detect(RepeatedBase):
 
 class MaskedExit(RepeatedBase):
     def post_with(self, sid, cmd, stdout):
-        return ext_hook("PostToolUse", {"tool_name": "Bash", "session_id": sid, "tool_input": {"command": cmd},
-                                        "tool_response": {"stdout": stdout, "stderr": ""}}, self.root)
+        """Both PostToolUse hooks, as Claude Code runs them: the core records the masked failure."""
+        payload = {"tool_name": "Bash", "session_id": sid, "tool_input": {"command": cmd},
+                   "tool_response": {"stdout": stdout, "stderr": ""}}
+        subprocess.run([sys.executable, os.path.join(SOL, "hooks", "run.py"), "PostToolUse"], input=json.dumps(payload),
+                       capture_output=True, text=True, env=dict(os.environ, CLAUDE_PROJECT_DIR=self.root), check=True)
+        return ext_hook("PostToolUse", payload, self.root)
 
     def test_echoed_nonzero_status_counts_as_a_failure(self):
         self.post_with("s1", './scripts/lint.sh; echo "exit: $?"', "sh: ./scripts/lint.sh: not found\nexit: 127\n")

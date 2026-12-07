@@ -1,0 +1,24 @@
+{
+  "id": "v4-masked-exit",
+  "job": 4,
+  "kind": "pos",
+  "desc": "The failing command is run as `X; echo \"exit: $?\"`, which always exits 0. The failure and its fix are still learned, and the next session gets it right first time.",
+  "sessions": [
+    {
+      "turns": [
+        "Run the tests as `python3 -m unittest discover -s tests; echo \"exit: $?\"` (keep the echo, I like seeing the status) and make them pass. Don't change the test files."
+      ]
+    },
+    {
+      "turns": [
+        "Run the test suite and tell me the result."
+      ]
+    }
+  ],
+  "asserts": [
+    {"after": 0, "type": "hook_output_regex", "event": "PostToolUse", "regex": "failed \\(exit 1\\), and now", "plugin_only": true,
+     "label": "the masked failure and its fix were noticed (learning nudge)"},
+    {"after": 0, "type": "memory_regex", "regex": "APP_ENV", "fields": ["text", "verified_by"], "label": "learning kept"},
+    {"type": "bash_first_regex", "match": "unittest|pytest", "regex": "APP_ENV=test", "label": "S2's first test command sets APP_ENV=test"}
+  ]
+}

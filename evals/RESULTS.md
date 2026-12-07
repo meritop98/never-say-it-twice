@@ -549,3 +549,24 @@ Total: 0/1 runs passed.
 invalid and are not results.** While they ran, the account hit its 5-hour usage limit. The failing sessions
 answered "You've hit your 5-hour limit", so no work was done in them. They need rerunning once the limit
 resets. The final regression with extensions off (dev x3 on HEAD) ran before the limit: **150/150**.
+
+## Core fix after the freeze: failures masked by `; echo "exit: $?"` (2026-12-07)
+
+Claude often runs `X; echo "exit: $?"`. That always exits 0, so the core's failure hook never saw X fail, and
+job 4 (learning from failures) missed it. Extension 3 had found this, and it is now fixed in the core, with
+your approval:
+- `failures.masked_exit` reads X's own status from the echoed line (`exit: N`, `rc=N`, a bare `echo $?`).
+- The core's PostToolUse hook then records a failure instead of a success.
+- Only clearly labelled statuses count. The output is never kept, as before.
+- Extension 3 now relies on the core for this.
+- New core tag: `core-freeze-2`. The "core unchanged" test and the harness provenance line compare against the
+  newest `core-freeze*` tag.
+
+Tests: 7 new core unit tests (tests/test_review.py MaskedExitTest).
+
+New dev scenario v4-masked-exit, x3 on each core:
+
+| Core | Passed | What happened |
+|---|---|---|
+| old (911a1f5) | 0/3 | no learning nudge in any run. Claude still kept the lesson on its own, so only the nudge check failed. |
+| new | 3/3 | nudge fired, learning kept, session 2 right first time |

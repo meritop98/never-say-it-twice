@@ -109,13 +109,16 @@ class OffByDefault(ExtBase):
                 self.assertNotIn("from . import ext", src, fn)
 
     def test_core_code_unchanged_since_freeze(self):
-        r = subprocess.run(["git", "rev-parse", "-q", "--verify", "core-freeze"], cwd=REPO, capture_output=True)
-        if r.returncode != 0:
+        # the newest core-freeze* tag: core changes after a freeze are deliberate and get a new tag
+        r = subprocess.run(["git", "tag", "--list", "core-freeze*", "--sort=-creatordate"], cwd=REPO,
+                           capture_output=True, text=True)
+        tags = r.stdout.split()
+        if not tags:
             self.skipTest("no core-freeze tag in this clone")
         files = [os.path.join("solution", "nsit", f) for f in os.listdir(os.path.join(SOL, "nsit")) if f.endswith(".py")]
         files += [os.path.join("solution", "hooks", "run.py"), os.path.join("solution", "bin", "nsit")]
-        d = subprocess.run(["git", "diff", "--stat", "core-freeze", "--"] + files, cwd=REPO, capture_output=True, text=True)
-        self.assertEqual(d.stdout.strip(), "", "core files changed since core-freeze")
+        d = subprocess.run(["git", "diff", "--stat", tags[0], "--"] + files, cwd=REPO, capture_output=True, text=True)
+        self.assertEqual(d.stdout.strip(), "", "core files changed since %s" % tags[0])
 
     def test_core_hook_entries_unchanged(self):
         with open(os.path.join(SOL, "hooks", "hooks.json")) as f:

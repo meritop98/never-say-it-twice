@@ -440,10 +440,12 @@ def provenance():
     dirty = " (+ uncommitted changes)" if git("status", "--porcelain", "--", "solution") else ""
     core = ["solution/nsit/%s" % f for f in sorted(os.listdir(os.path.join(SOLUTION, "nsit"))) if f.endswith(".py")]
     core += ["solution/hooks/run.py", "solution/bin/nsit"]
-    if git("rev-parse", "-q", "--verify", "core-freeze") is None:
+    tags = (git("tag", "--list", "core-freeze*", "--sort=-creatordate") or "").split()
+    if not tags:
         state = "no core-freeze tag"
     else:
-        state = "core = core-freeze" if git("diff", "--stat", "core-freeze", "--", *core) == "" else "**core differs from core-freeze**"
+        state = ("core = %s" % tags[0]) if git("diff", "--stat", tags[0], "--", *core) == "" else \
+            "**core differs from %s**" % tags[0]
     snap = "" if SOLUTION == os.path.join(REPO, "solution") else "; plugin from snapshot %s" % os.path.basename(SOLUTION)
     return "Code: %s%s; %s%s." % (head, dirty, state, snap)
 

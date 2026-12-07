@@ -1,4 +1,5 @@
 """Hook glue for the repeated-failures extension."""
+from .. import failures
 from . import repeated
 
 
@@ -15,8 +16,6 @@ def pre_tool(root, cfg, payload):
 def post_tool(root, cfg, payload):
     if payload.get("tool_name") == "Bash":
         cmd = (payload.get("tool_input") or {}).get("command") or ""
-        if repeated.ECHO_STATUS.search(cmd):
-            repeated.record_masked_failure(root, payload.get("session_id"), cmd, payload.get("tool_response"))
-        else:
+        if not failures.masked_exit(cmd, payload.get("tool_response")):  # the core records masked failures
             repeated.record_success(root, cmd)
     return None

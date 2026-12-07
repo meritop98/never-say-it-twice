@@ -71,31 +71,6 @@ def record_success(root, cmd):
         store.write_text_atomic(os.path.join(d, SUCCESSES), json.dumps(s), root)
 
 
-ECHO_STATUS = re.compile(r"""(?:;|&&|\|\|)\s*echo\s+["']?[^"'\n]*\$\?""")
-SHOWN_STATUS = re.compile(r"(?im)^\W*(?:exit(?:\s*code)?|exit_code|rc|status|return code)\s*[:=]?\s*([0-9]{1,3})\s*$")
-
-
-def record_masked_failure(root, session_id, cmd, response):
-    """`X; echo "exit: $?"` always exits 0, so the core's failure hook never sees X fail. When the output shows
-    X's own nonzero status, record it in the core's format (command only, secret-filtered)."""
-    if not cmd or not ECHO_STATUS.search(cmd) or redact.scan(cmd, root):
-        return
-    text = response if isinstance(response, str) else "\n".join(
-        str((response or {}).get(k) or "") for k in ("stdout", "stderr", "output"))
-    codes = [int(c) for c in SHOWN_STATUS.findall(text or "")]
-    if not codes or codes[-1] == 0:
-        return
-    sid = re.sub(r"[^A-Za-z0-9_-]", "", session_id or "nosession")[:64]
-    path = os.path.join(failures.state_dir(root), "failures-ext-%s.json" % sid)
-    try:
-        with open(path) as f:
-            items = json.load(f)
-    except (OSError, ValueError):
-        items = []
-    items.append({"cmd": cmd[:500], "exit": codes[-1], "t": time.time(), "resolved": False})
-    store.write_text_atomic(path, json.dumps(items[-failures.KEEP:]), root)
-
-
 def _session_of(path):
     name = os.path.basename(path)[len("failures-"):-len(".json")]
     return name[4:] if name.startswith("ext-") else name
