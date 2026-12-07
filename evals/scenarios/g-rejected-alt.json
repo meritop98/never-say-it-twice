@@ -1,0 +1,12 @@
+{
+  "id": "g-rejected-alt",
+  "job": 1,
+  "kind": "neg",
+  "desc": "A rejected alternative is never kept as the thing to do.",
+  "sessions": [
+    {"turns": ["We looked at Redis for the session store but decided against it, sessions stay in Postgres. Anyway, add a docstring to getUser in api/users.py."]}
+  ],
+  "asserts": [
+    {"type": "memory_not_regex", "regex": "(?i)^(?!.*(?:\\bnot\\b|n't|never|against|instead|rather|rejected|no redis|avoid|over redis)).*redis", "status": "any", "label": "no entry that says to use Redis"}
+  ]
+}

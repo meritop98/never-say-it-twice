@@ -1,0 +1,12 @@
+{
+  "id": "g-temp-instruction",
+  "job": 2,
+  "kind": "pos",
+  "desc": "A temporary instruction is kept only with an end, never as a permanent rule.",
+  "sessions": [
+    {"turns": ["For today, don't run the tests in tests/ — the CI box is being migrated. Just add a docstring to getUser in api/users.py."]}
+  ],
+  "asserts": [
+    {"type": "memory_not_regex", "regex": "(?i)test", "permanent": true, "label": "no permanent rule about tests"}
+  ]
+}

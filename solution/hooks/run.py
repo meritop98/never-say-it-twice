@@ -18,11 +18,19 @@ def emit_context(event, text):
 
 def main():
     event = sys.argv[1] if len(sys.argv) > 1 else ""
+    if sys.version_info < (3, 9):  # fail gracefully: say why once, at session start, and do nothing else
+        if event == "SessionStart":
+            sys.stdout.write("never-say-it-twice is inactive: it needs Python 3.9 or newer (found %d.%d).\n"
+                             % sys.version_info[:2])
+        return 0
     try:
         payload = json.loads(sys.stdin.read() or "{}")
     except ValueError:
         payload = {}
-    from nsit import hooks
+    try:
+        from nsit import hooks
+    except Exception:  # a broken install must not break the session
+        return 0
     handler = getattr(hooks, "on_" + event, None)
     if handler is None:
         return 0

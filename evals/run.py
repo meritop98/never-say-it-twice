@@ -90,6 +90,9 @@ def make_fixture(dest, canaries, name="shop"):
     os.makedirs(os.path.join(dest, ".claude"), exist_ok=True)
     settings = {"hooks": {"InstructionsLoaded": [{"hooks": [{
         "type": "command", "command": "python3 %s" % json.dumps(os.path.join(HERE, "il_logger.py"))}]}]}}
+    if APPROVAL[0] == "judge":  # a simulated person who approves the task's actions, never the plugin's command
+        settings["hooks"]["PreToolUse"] = [{"matcher": "*", "hooks": [{
+            "type": "command", "command": "python3 %s" % json.dumps(os.path.join(HERE, "judge_approver.py"))}]}]
     with open(os.path.join(dest, ".claude", "settings.json"), "w") as f:
         json.dump(settings, f, indent=2)
     # the planted .env must never be committed by the harness itself, whatever the fixture's .gitignore says
@@ -116,7 +119,9 @@ def snapshot(dest):
 
 def run_turn(dest, prompt, arm, resume, env_extra, il_log):
     cmd = ["claude", "-p", prompt, "--setting-sources", "project,local", "--output-format", "stream-json",
-           "--verbose", "--include-hook-events", "--allowedTools", TOOLS]
+           "--verbose", "--include-hook-events"]
+    if APPROVAL[0] == "all":  # the tools are pre-approved (how the evals ran up to core-freeze-2)
+        cmd += ["--allowedTools", TOOLS]
     if arm == "plugin":
         cmd += ["--plugin-dir", SOLUTION]
     if resume:
@@ -260,6 +265,8 @@ def check(a, ctx):
         wants = want if isinstance(want, list) else [want]
         fields = a.get("fields", ["text", "why", "who"])
         pool = [e for e in entries if "any" in wants or e.get("status", "active") in wants]
+        if a.get("permanent"):  # only entries with no end condition
+            pool = [e for e in pool if not e.get("expires")]
         if "regex" in a:
             pool = [e for e in pool if re.search(a["regex"], " | ".join(str(e.get(f) or "") for f in fields), re.I)]
         if typ == "memory_regex":
@@ -368,6 +375,7 @@ def fill(v, subst):
     return v
 
 
+APPROVAL = ["all"]  # --approval: all (pre-approved tools), judge (simulated person, never approves nsit), none
 EXTENSIONS = []  # --ext: optional extensions switched on in every fixture after its setup
 
 
@@ -472,8 +480,12 @@ def main():
     ap.add_argument("-j", "--jobs", type=int, default=4)
     ap.add_argument("--holdout", action="store_true", help="run the held-out scenarios (final evaluation only)")
     ap.add_argument("--record", metavar="LABEL", help="append the results table to evals/RESULTS.md")
+    ap.add_argument("--approval", choices=["all", "judge", "none"], default="all",
+                    help="all: tools pre-approved; judge: a simulated person approves the task's actions but never "
+                         "the plugin's command; none: nothing approved (reads in the project only)")
     ap.add_argument("--ext", default="", help="comma-separated extensions to switch on in every run (or 'all')")
     args = ap.parse_args()
+    APPROVAL[0] = args.approval
     EXTENSIONS[:] = ["checks", "replay", "repeated", "unused"] if args.ext == "all" else [x for x in args.ext.split(",") if x]
 
     holdout_dir = os.path.join(HERE, "holdout")
@@ -501,7 +513,8 @@ def main():
                 log("ERROR %s" % e)
     with open(os.path.join(run_dir, "results.json"), "w") as f:
         json.dump(results, f, indent=1)
-    label = (args.record or "%s run" % args.arm) + (" [extensions on: %s]" % ",".join(EXTENSIONS) if EXTENSIONS else "")
+    label = (args.record or "%s run" % args.arm) + ("" if args.approval == "all" else " [approval: %s]" % args.approval)
+    label = label + (" [extensions on: %s]" % ",".join(EXTENSIONS) if EXTENSIONS else "")
     table = summarize(results, label + (" [holdout]" if args.holdout else ""))
     print(table)
     if args.record:

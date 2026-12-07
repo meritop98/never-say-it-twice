@@ -140,7 +140,22 @@ def write_targets(cmd):
                 targets += [os.path.join(cwd, a) for a in args[1:]]
             elif prog == "git" and args[:1] in (["checkout"], ["restore"], ["rm"], ["mv"]):
                 targets += [os.path.join(cwd, a) for a in args[1:]]
+    targets += _script_targets(cmd)
     return targets
+
+
+INTERPRETER = re.compile(r"(?:^|[\s;&|(])(?:python[0-9.]*|node|perl|ruby)\s+(?:-[A-Za-z]*[ce]\b|-\s|-$|<<)", re.M)
+WRITE_CALL = re.compile(r"""open\([^)]*,\s*(?:mode\s*=\s*)?['"][^'"]*[wax+]|\.write_text\(|\.write_bytes\(|"""
+                        r"""\.write\(|writeFileSync|appendFileSync|writeFile\(|File\.write|shutil\.(?:copy|move)|"""
+                        r"""os\.(?:replace|rename|remove|unlink)\(|\.unlink\(|\.rename\(""")
+QUOTED_PATH = re.compile(r"""['"]([A-Za-z0-9_][A-Za-z0-9_./\-]*\.[A-Za-z0-9]+|[A-Za-z0-9_.\-]+/[A-Za-z0-9_./\-]*)['"]""")
+
+
+def _script_targets(cmd):
+    """Paths quoted in an inline script (python -c, python - <<EOF, node -e, ...) that writes files."""
+    if not INTERPRETER.search(cmd) or not WRITE_CALL.search(cmd):
+        return []
+    return [m.group(1) for m in QUOTED_PATH.finditer(cmd)]
 
 
 def parse_bans(sentence, root, allow_bare_paths=False, context=None):

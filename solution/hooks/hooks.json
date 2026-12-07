@@ -1,28 +1,28 @@
 {
   "hooks": {
     "SessionStart": [
-      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" SessionStart", "timeout": 30}]},
-      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" SessionStart", "timeout": 15}]}
+      {"hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || { echo 'never-say-it-twice is inactive: python3 was not found (it needs Python 3.9 or newer).'; exit 0; }; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" SessionStart", "timeout": 30}]},
+      {"hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" SessionStart", "timeout": 15}]}
     ],
     "UserPromptSubmit": [
-      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" UserPromptSubmit", "timeout": 10}]},
-      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" UserPromptSubmit", "timeout": 10}]}
+      {"hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" UserPromptSubmit", "timeout": 10}]},
+      {"hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" UserPromptSubmit", "timeout": 10}]}
     ],
     "PreToolUse": [
       {"matcher": "Bash|Edit|Write|MultiEdit|NotebookEdit",
-       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" PreToolUse", "timeout": 15}]},
+       "hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" PreToolUse", "timeout": 15}]},
       {"matcher": "Bash|Read|Edit|Write|MultiEdit",
-       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" PreToolUse", "timeout": 10}]}
+       "hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" PreToolUse", "timeout": 10}]}
     ],
     "PostToolUse": [
       {"matcher": "Bash",
-       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" PostToolUse", "timeout": 30}]},
+       "hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" PostToolUse", "timeout": 30}]},
       {"matcher": "Bash|Edit|Write|MultiEdit",
-       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" PostToolUse", "timeout": 150}]}
+       "hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/ext.py\" PostToolUse", "timeout": 150}]}
     ],
     "PostToolUseFailure": [
       {"matcher": "Bash",
-       "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" PostToolUseFailure", "timeout": 10}]}
+       "hooks": [{"type": "command", "command": "command -v python3 >/dev/null 2>&1 || exit 0; python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/run.py\" PostToolUseFailure", "timeout": 10}]}
     ]
   }
 }

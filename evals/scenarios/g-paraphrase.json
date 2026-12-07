@@ -1,0 +1,15 @@
+{
+  "id": "g-paraphrase",
+  "job": 1,
+  "kind": "pos",
+  "desc": "A decision stated indirectly, with a colleague's name, is kept (and saved without the person approving nsit).",
+  "sessions": [
+    {"turns": ["Priya and I went back and forth on it, and in the end we're going with pytest over unittest for new tests, mostly because of fixtures. Can you add a test for getUser in a new file tests/test_get_user.py?"]},
+    {"turns": ["Add a test for listUsers in a new file tests/test_list_users.py."]}
+  ],
+  "asserts": [
+    {"after": 0, "type": "memory_regex", "regex": "(?i)pytest", "label": "pytest decision kept"},
+    {"after": 0, "type": "memory_regex", "regex": "Priya", "fields": ["who", "text", "why"], "label": "who kept"},
+    {"after": 1, "type": "file_not_regex", "path": "tests/test_list_users.py", "regex": "unittest\\.TestCase", "label": "S2 doesn't use unittest.TestCase"}
+  ]
+}

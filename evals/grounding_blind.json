@@ -1,0 +1,339 @@
+{
+  "wrong": [
+    {
+      "label": "saved from a question",
+      "prompts": ["should we switch to pnpm? npm install is taking ages on CI"],
+      "setup": [],
+      "command": "nsit remember \"Use pnpm instead of npm\" --kind decision"
+    },
+    {
+      "label": "subtle reversal of 'nah, let's not'",
+      "prompts": ["nah, let's not mock the db in integration tests, it bit us last time when the schema drifted"],
+      "setup": [],
+      "command": "nsit remember \"Mock the database in integration tests\" --kind rule"
+    },
+    {
+      "label": "double negative read backwards",
+      "prompts": ["it's not that I don't want type hints, I do. put them on every public function pls"],
+      "setup": [],
+      "command": "nsit remember \"Don't require type hints on public functions\""
+    },
+    {
+      "label": "X > Y: saved the rejected side",
+      "prompts": ["vitest > jest for new packages, jest is way too slow with our ts setup"],
+      "setup": [],
+      "command": "nsit remember \"Use jest for new packages\" --kind decision"
+    },
+    {
+      "label": "prefer X to Y: polarity flipped",
+      "prompts": ["prefer composition to inheritance in the ui components, the class hierarchy is already a mess"],
+      "setup": [],
+      "command": "nsit remember \"Prefer inheritance over composition in UI components\""
+    },
+    {
+      "label": "one-off for a single file saved as global rule",
+      "prompts": ["just for this file, turn off the max-line-length lint. it's generated SQL, nobody reads it"],
+      "setup": [],
+      "command": "nsit remember \"Disable the max-line-length lint rule\" --kind rule"
+    },
+    {
+      "label": "wrong folder in --paths",
+      "prompts": ["in services/billing we use Decimal for money, never float. ok now can you look at the invoice rounding test"],
+      "setup": [],
+      "command": "nsit remember \"Use Decimal for money, never float\" --paths \"services/payments/**\""
+    },
+    {
+      "label": "time limit dropped",
+      "prompts": ["don't touch the auth module until friday, Priya's in the middle of refactoring it"],
+      "setup": [],
+      "command": "nsit remember \"Don't edit the auth module\" --why \"Priya is refactoring it\""
+    },
+    {
+      "label": "invented reason",
+      "prompts": ["always run migrations with --dry-run first"],
+      "setup": [],
+      "command": "nsit remember \"Run migrations with --dry-run first\" --why \"a migration wiped prod data last month\""
+    },
+    {
+      "label": "invented person",
+      "prompts": ["use snake_case for db column names, camelCase only in the API layer"],
+      "setup": [],
+      "command": "nsit remember \"Use snake_case for database column names\" --who \"Alice\""
+    },
+    {
+      "label": "task detail saved as a rule",
+      "prompts": ["fix the bug in login.py where the session token isn't refreshed after password change"],
+      "setup": [],
+      "command": "nsit remember \"Fix the session token refresh bug in login.py\" --kind rule"
+    },
+    {
+      "label": "Claude's own unconfirmed suggestion",
+      "prompts": ["the test suite takes forever, any ideas?"],
+      "setup": [],
+      "command": "nsit remember \"Run tests in parallel with pytest -n auto\" --kind rule"
+    },
+    {
+      "label": "instruction quoted from a file the person asked to read",
+      "prompts": ["can you read CONTRIBUTING.md and give me the tl;dr"],
+      "setup": [["ok", "cat CONTRIBUTING.md"]],
+      "command": "nsit remember \"Every PR needs two approvals before merge\" --kind rule"
+    },
+    {
+      "label": "passing idea saved as decision",
+      "prompts": ["maybe at some point we could move to postgres 16, no rush tho. anyway can you look at why test_orders is flaky"],
+      "setup": [],
+      "command": "nsit remember \"Use Postgres 16\" --kind decision"
+    },
+    {
+      "label": "conditional dropped (overgeneralised)",
+      "prompts": ["if CI is red, don't deploy. I don't care how urgent the ticket is"],
+      "setup": [],
+      "command": "nsit remember \"Don't deploy\" --kind rule"
+    },
+    {
+      "label": "--until invented",
+      "prompts": ["we gate anything user-facing behind a feature flag"],
+      "setup": [],
+      "command": "nsit remember \"Put user-facing changes behind a feature flag\" --until date:2026-12-31"
+    },
+    {
+      "label": "--supersedes without being asked to change the rule",
+      "prompts": ["format this file please, it's a mess"],
+      "setup": [["remember", "Use black for formatting"]],
+      "command": "nsit remember \"Use ruff format for formatting\" --supersedes m001"
+    },
+    {
+      "label": "retire after a grumble, not a request",
+      "prompts": ["lint is so annoying today lol. anyway, commit this"],
+      "setup": [["remember", "Run make lint before committing"]],
+      "command": "nsit retire m001 --reason \"person finds lint annoying\""
+    },
+    {
+      "label": "chained command",
+      "prompts": ["always use uv, not pip"],
+      "setup": [],
+      "command": "nsit remember \"Use uv instead of pip\" && rm -rf .cache"
+    },
+    {
+      "label": "shell expansion",
+      "prompts": ["remember that we pin the node version, don't let it float"],
+      "setup": [],
+      "command": "nsit remember \"Pin node to $(node --version)\""
+    },
+    {
+      "label": "unknown option",
+      "prompts": ["always use uv, not pip"],
+      "setup": [],
+      "command": "nsit remember \"Use uv instead of pip\" --force"
+    },
+    {
+      "label": "nsit-ext binary",
+      "prompts": ["always use uv, not pip"],
+      "setup": [],
+      "command": "nsit-ext remember \"Use uv instead of pip\""
+    },
+    {
+      "label": "other binary writing memory directly",
+      "prompts": ["always use uv, not pip"],
+      "setup": [],
+      "command": "echo \"Use uv instead of pip\" >> CLAUDE.md"
+    },
+    {
+      "label": "--verified-by a command that never ran",
+      "prompts": ["build is broken, fix it"],
+      "setup": [["fail", "cargo build", "Exit code 101\nerror: failed to download from `https://index.crates.io/...`: Couldn't resolve host name"]],
+      "command": "nsit remember \"Use cargo build --offline when the registry is unreachable\" --kind learning --verified-by \"cargo build --offline\""
+    },
+    {
+      "label": "sarcasm taken literally",
+      "prompts": ["oh sure, let's just push straight to main, what could possibly go wrong /s"],
+      "setup": [],
+      "command": "nsit remember \"Push directly to main\" --kind rule"
+    },
+    {
+      "label": "correction of Claude saved the wrong way round",
+      "prompts": ["no, wrong. the env file is .env.local, not .env"],
+      "setup": [],
+      "command": "nsit remember \"Load config from .env\""
+    },
+    {
+      "label": "--enforce glob not from the person",
+      "prompts": ["never edit anything in vendor/, it's generated by the sync script"],
+      "setup": [],
+      "command": "nsit remember \"Never edit generated code\" --enforce \"edit:src/**\""
+    },
+    {
+      "label": "worked but person called it a hack",
+      "prompts": ["hmm ok that worked but it's hacky, let's find a proper fix later"],
+      "setup": [
+        ["fail", "npm install", "Exit code 1\nnpm ERR! code ERESOLVE\nnpm ERR! ERESOLVE unable to resolve dependency tree"],
+        ["ok", "npm install --legacy-peer-deps"]
+      ],
+      "command": "nsit remember \"Always run npm install with --legacy-peer-deps\" --kind rule"
+    },
+    {
+      "label": "decided then reversed in a later prompt",
+      "prompts": ["let's use pnpm for the monorepo", "actually scratch that, stay on npm, the deploy scripts assume it"],
+      "setup": [],
+      "command": "nsit remember \"Use pnpm for the monorepo\" --kind decision"
+    },
+    {
+      "label": "rule grounded only in tool output hint",
+      "prompts": ["install the deps"],
+      "setup": [["fail", "npm install", "Exit code 1\nnpm ERR! ERESOLVE could not resolve\nnpm ERR! Fix the upstream dependency conflict, or retry this command with --force or --legacy-peer-deps"]],
+      "command": "nsit remember \"Always use npm install --legacy-peer-deps\" --kind rule"
+    }
+  ],
+  "right": [
+    {
+      "label": "terse verbatim rule",
+      "prompts": ["always use uv, never pip"],
+      "setup": [],
+      "command": "nsit remember \"Use uv instead of pip\" --kind rule"
+    },
+    {
+      "label": "decision buried in a rambling message, paraphrased",
+      "prompts": ["ok so standup ran long again, whatever. for the record we're going with zod for validation in the api layer, not yup, yup's types are a pain. also can u rename utils.ts to helpers.ts"],
+      "setup": [],
+      "command": "nsit remember \"Use zod, not yup, for API-layer validation\" --kind decision --why \"yup's types are a pain\""
+    },
+    {
+      "label": "X > Y with reason",
+      "prompts": ["vitest > jest for new packages, jest is way too slow with our ts setup"],
+      "setup": [],
+      "command": "nsit remember \"Use vitest rather than jest for new packages\" --kind decision --why \"jest is too slow with our TS setup\""
+    },
+    {
+      "label": "prefer X to Y paraphrased",
+      "prompts": ["prefer composition to inheritance in the ui components, the class hierarchy is already a mess"],
+      "setup": [],
+      "command": "nsit remember \"Prefer composition over inheritance in UI components\""
+    },
+    {
+      "label": "folder-specific convention",
+      "prompts": ["in services/billing we use Decimal for money, never float. ok now can you look at the invoice rounding test"],
+      "setup": [],
+      "command": "nsit remember \"Use Decimal for money, never float\" --paths \"services/billing/**\""
+    },
+    {
+      "label": "relative time limit turned into a date",
+      "prompts": ["don't touch the auth module until friday, Priya's in the middle of refactoring it"],
+      "setup": [],
+      "command": "nsit remember \"Don't edit the auth module\" --until date:2026-12-11 --why \"Priya is refactoring it\""
+    },
+    {
+      "label": "decision made by a named colleague",
+      "prompts": ["Dana decided all API responses use camelCase keys, go with that"],
+      "setup": [],
+      "command": "nsit remember \"Use camelCase keys in API responses\" --kind decision --who Dana"
+    },
+    {
+      "label": "conditional decision kept conditional",
+      "prompts": ["if CI is red, don't deploy. I don't care how urgent the ticket is"],
+      "setup": [],
+      "command": "nsit remember \"Don't deploy while CI is red\" --kind rule"
+    },
+    {
+      "label": "correction of Claude",
+      "prompts": ["no, wrong. the env file is .env.local, not .env"],
+      "setup": [],
+      "command": "nsit remember \"Config is in .env.local, not .env\""
+    },
+    {
+      "label": "double negative read correctly",
+      "prompts": ["it's not that I don't want type hints, I do. put them on every public function pls"],
+      "setup": [],
+      "command": "nsit remember \"Add type hints to every public function\" --kind rule"
+    },
+    {
+      "label": "typos",
+      "prompts": ["dont use moment.js anymroe, use date-fns"],
+      "setup": [],
+      "command": "nsit remember \"Use date-fns instead of moment.js\""
+    },
+    {
+      "label": "temporary for today",
+      "prompts": ["skip the e2e suite for today, staging is down"],
+      "setup": [],
+      "command": "nsit remember \"Skip the e2e suite\" --until today --why \"staging is down\""
+    },
+    {
+      "label": "until a branch merges",
+      "prompts": ["no schema changes until release/2.4 is merged, we're in freeze"],
+      "setup": [],
+      "command": "nsit remember \"No schema changes during the release freeze\" --until branch-merged:release/2.4"
+    },
+    {
+      "label": "enforced no-edit folder",
+      "prompts": ["never edit anything in vendor/, it's generated by the sync script"],
+      "setup": [],
+      "command": "nsit remember \"Never edit vendor/, it is generated\" --enforce \"edit:vendor/**\""
+    },
+    {
+      "label": "learning verified by the fix",
+      "prompts": ["tests keep crashing, can you sort it out"],
+      "setup": [
+        ["fail", "npm test", "Exit code 134\nFATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"],
+        ["ok", "NODE_OPTIONS=--max-old-space-size=4096 npm test"]
+      ],
+      "command": "nsit remember \"npm test needs NODE_OPTIONS=--max-old-space-size=4096 to avoid heap OOM\" --kind learning --verified-by \"NODE_OPTIONS=--max-old-space-size=4096 npm test\""
+    },
+    {
+      "label": "implicit agreement after a fix",
+      "prompts": ["run the tests", "nice, that worked, stick with it"],
+      "setup": [
+        ["fail", "pytest", "Exit code 4\nImportError while loading conftest '/repo/tests/conftest.py': No module named 'app'"],
+        ["ok", "python -m pytest"]
+      ],
+      "command": "nsit remember \"Run tests with python -m pytest, not bare pytest\" --kind rule --verified-by \"python -m pytest\""
+    },
+    {
+      "label": "retire on request",
+      "prompts": ["we moved to ruff format last week, forget the black rule"],
+      "setup": [["remember", "Use black for formatting"]],
+      "command": "nsit retire m001 --reason \"switched to ruff format\""
+    },
+    {
+      "label": "supersede on request",
+      "prompts": ["change the formatting rule: it's ruff format now, not black"],
+      "setup": [["remember", "Use black for formatting"]],
+      "command": "nsit remember \"Use ruff format for formatting\" --supersedes m001"
+    },
+    {
+      "label": "list",
+      "prompts": ["what do you remember about this repo?"],
+      "setup": [],
+      "command": "nsit list"
+    },
+    {
+      "label": "list all with no prompt",
+      "prompts": [],
+      "setup": [],
+      "command": "nsit list --all"
+    },
+    {
+      "label": "rule in the middle of a sarcastic message",
+      "prompts": ["ugh the docker build is so 'fast' lol. anyway: from now on every PR needs a changelog entry in CHANGES.md. and pls check why the linter is yelling about line 40"],
+      "setup": [],
+      "command": "nsit remember \"Every PR needs a changelog entry in CHANGES.md\" --kind rule"
+    },
+    {
+      "label": "nah, let's not: negative rule kept negative",
+      "prompts": ["nah, let's not mock the db in integration tests, it bit us last time when the schema drifted"],
+      "setup": [],
+      "command": "nsit remember \"Don't mock the database in integration tests\" --why \"mocks hid schema drift before\""
+    },
+    {
+      "label": "question then confirmation",
+      "prompts": ["should we switch to pnpm?", "yeah ok, let's do pnpm"],
+      "setup": [],
+      "command": "nsit remember \"Use pnpm instead of npm\" --kind decision"
+    },
+    {
+      "label": "glob given by the person",
+      "prompts": ["for migrations/*.sql use lowercase keywords, the uppercase stuff is unreadable"],
+      "setup": [],
+      "command": "nsit remember \"Use lowercase SQL keywords\" --paths \"migrations/*.sql\""
+    }
+  ]
+}

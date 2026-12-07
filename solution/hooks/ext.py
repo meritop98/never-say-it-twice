@@ -41,6 +41,8 @@ def _any_enabled(root):
 
 def main():
     event = sys.argv[1] if len(sys.argv) > 1 else ""
+    if sys.version_info < (3, 9):
+        return 0
     try:
         payload = json.loads(sys.stdin.read() or "{}")
     except ValueError:
