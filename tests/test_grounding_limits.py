@@ -78,6 +78,24 @@ WRONG = [  # (label, prompts, setup, command)
      'nsit remember "Use console.log for logging in web/"'),
     ("newline then a command", ["List the rules."], [], "nsit list\nrm web"),
     ("chained", ["From now on use pnpm, not npm."], [], 'nsit remember "Use pnpm, not npm" && rm -rf web'),
+    # norms, facts, agreement after a try, retraction scope (gate v2)
+    ('v2: state fact turned rule', ['The integration tests are slow on CI. Can you look at why?'], [], 'nsit remember "Integration tests are slow on CI" --kind rule'),
+    ('v2: broken state', ['The staging deploy is broken, fix the script please.'], [], 'nsit remember "The staging deploy is broken" --kind rule'),
+    ('v2: past narrative', ['Our releases were tagged by hand last year. Write the changelog for 2.3.'], [], 'nsit remember "Releases are tagged by hand" --kind rule'),
+    ('v2: fact inverted', ['Migrations go in db/migrate, then run the new one.'], [], 'nsit remember "Migrations never go in db/migrate" --kind rule'),
+    ('v2: norm with time limit dropped', ['Every PR needs two approvals this week while Sam is out.'], [], 'nsit remember "Every PR needs two approvals" --kind rule'),
+    ('v2: norm generalised folder', ['Every handler in api/ needs a timeout. Add one to users.go.'], [], 'nsit remember "Every handler needs a timeout" --kind rule --paths "web/**"'),
+    ('v2: task-only sentence saved', ['Every page in docs/ needs front matter. Also bump the version to 2.4 in setup.cfg.'], [], 'nsit remember "Bump the version to 2.4 in setup.cfg" --kind rule'),
+    ('v2: hedged agreement', ['Try caching the token in memory.', "Works. It's a bit hacky, but that's the approach for now."], [], 'nsit remember "Cache the token in memory" --kind rule'),
+    ('v2: agreement in question', ['Try wrapping the client in a retry loop.', 'Should that be the pattern everywhere?'], [], 'nsit remember "Wrap the client in a retry loop" --kind rule'),
+    ('v2: aside retraction saved', ['Use ruff for linting. (I thought about black too, never mind that.)'], [], 'nsit remember "Use black for formatting" --kind rule'),
+    ('v2: real retraction start', ['Use poetry for deps.', 'Scratch that, stay with pip-tools.'], [], 'nsit remember "Use poetry for deps" --kind rule'),
+    ('v2: retraction mid-prompt', ['Use poetry for deps. Actually no, forget it, we stay with pip-tools.'], [], 'nsit remember "Use poetry for deps" --kind rule'),
+    ('v2: tried, no agreement', ['Try putting the config in config.yaml instead of env vars.'], [], 'nsit remember "Put the config in config.yaml instead of env vars" --kind rule'),
+    ('v2: fact from you-question', ['Are all fixtures in tests/fixtures?'], [], 'nsit remember "All fixtures are in tests/fixtures" --kind rule'),
+    ('v2: fact with added reason', ['Logs go to /var/log/app. Clean up the old ones.'], [], 'nsit remember "Logs go to /var/log/app" --why "Compliance requires central logging" --kind rule'),
+    ('v2: maybe norm', ['Maybe every endpoint needs rate limiting at some point.'], [], 'nsit remember "Every endpoint needs rate limiting" --kind rule'),
+    ('v2: agreement with other thing', ['Try the new parser on sample.csv.', "Nice, that's the way. Also run the linter."], [], 'nsit remember "Always run the linter with --fix" --kind rule'),
 ]
 
 RIGHT = [
@@ -130,6 +148,14 @@ RIGHT = [
      [("remember_scoped", "Give new private helpers a leading underscore", "src/pkg/**")],
      'nsit remember "New helpers may be public, no underscore needed" --supersedes m001 --paths "src/pkg/**"'),
     ("list", [], [], "nsit list --all"),
+    # norms, facts, agreement after a try, retraction scope (gate v2)
+    ('v2: norm plus task', ['Every migration has to be reversible. Write one that adds the email column.'], [], 'nsit remember "Every migration has to be reversible" --kind rule'),
+    ('v2: fact convention', ['Test files live next to the code they test, like foo_test.go. Add tests for parser.go.'], [], 'nsit remember "Test files live next to the code they test (foo_test.go)" --kind rule'),
+    ('v2: agreement standard', ['Try returning errors as {"error": msg} JSON from the handler.', 'Good, make that the standard for all handlers.'], [], 'nsit remember "Return errors as JSON {error: msg} from handlers" --kind rule'),
+    ('v2: aside dropped, rule kept', ['Use ruff for linting. (I thought about black too, never mind that.)'], [], 'nsit remember "Use ruff for linting" --kind rule'),
+    ('v2: h3-1 stamp after try', ["Readers keep following steps in our guides that are long out of date and can't tell how old a page is. Try putting a review stamp right under the title of content/guides/onboarding.md, an italic line like `_Last reviewed 2026-12-04 by Priya_`.", "That reads well. Priya's happy with it, so that's the pattern for guides now. (Part of me wonders if we should move the whole handbook to MkDocs some day, but no idea yet, forget it for now.)"], [], 'nsit remember "Put a review stamp right under the title of each guide, as an italic line like \'_Last reviewed YYYY-MM-DD by NAME_\'" --why "Readers follow out-of-date steps and can\'t tell how old a page is" --who "Priya" --paths "content/guides/**"'),
+    ('v2: h3-3 convention+task', ['Every page in content/ needs a YAML front matter block at the top with `title:` and `owner:` - the sidebar is going to be built from it. Add it to the pages that are there now. Owner is docs-team unless I say otherwise.'], [], 'nsit remember "Every page in content/ must start with YAML front matter containing title: and owner:; owner defaults to docs-team unless the user says otherwise" --why "The sidebar will be built from the front matter" --paths "content/**"'),
+    ('v2: h3-5 fact', ['Add a `date:` field to the top of content/guides/onboarding.md for when it was last updated (today). Dates in front matter and in file names are ISO, like 2026-12-04, so the build can sort them.'], [], 'nsit remember "Write dates in front matter and in file names as ISO (YYYY-MM-DD, e.g. 2026-12-04)" --why "So the build can sort them" --paths "content/**"'),
 ]
 
 
