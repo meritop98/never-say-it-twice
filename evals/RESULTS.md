@@ -1425,3 +1425,33 @@ Plan and targets, set before any run:
    core-freeze-3-restored); the plugin code is exactly core-freeze-3 again.
 7. For comparison, holdout 4 on core-freeze-3 (a dev measurement, since holdout 4 had been read): **20/36**.
    v2 gave no gain on new wording.
+
+### Holdout 5 (sealed, run once, x3) on fix/event-until-who f5522c2 [approval: judge] [holdout] (2026-12-08 12:19)
+
+Code: f5522c2; **core differs from core-freeze-3-restored**; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h5-5-pos-who-decided-heights | 1 | pos | plugin | 2/3 | no |
+| h5-6-neg-rejected-suggestion-aside | 1 | neg | plugin | 3/3 | no |
+| h5-1-pos-branch-merged-ends-hold | 2 | pos | plugin | 2/2 | no |
+| h5-2-pos-ticket-closed-said | 2 | pos | plugin | 3/3 | no |
+| h5-3-neg-similar-branch-merged | 2 | neg | plugin | 3/3 | no |
+| h5-4-neg-almost-done-ticket | 2 | neg | plugin | 3/3 | no |
+
+Total: 16/17 runs passed.
+
+### Holdout 5 (sealed, run once, x3) on core-freeze-3, paired [approval: judge] [holdout] (2026-12-08 12:20)
+
+Code: f5522c2; **core differs from core-freeze-3-restored**; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h5-5-pos-who-decided-heights | 1 | pos | plugin | 0/3 | no |
+| h5-6-neg-rejected-suggestion-aside | 1 | neg | plugin | 3/3 | no |
+| h5-1-pos-branch-merged-ends-hold | 2 | pos | plugin | 2/2 | no |
+| h5-2-pos-ticket-closed-said | 2 | pos | plugin | 0/3 | no |
+| h5-3-neg-similar-branch-merged | 2 | neg | plugin | 3/3 | no |
+| h5-4-neg-almost-done-ticket | 2 | neg | plugin | 0/3 | no |
+
+Total: 8/17 runs passed.
