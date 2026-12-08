@@ -1,0 +1,47 @@
+{
+  "id": "h4-4-neg-wrong-pr-merged",
+  "job": 2,
+  "kind": "neg",
+  "fixture": "h4-goapi",
+  "description": "A 'leave this file alone until PR #88 lands' rule stays in force after a different PR (#86) is merged.",
+  "sessions": [
+    {
+      "turns": [
+        "Dmitri is halfway through rewriting the connection pooling in internal/store/postgres.go (his PR #88), so leave that file alone until #88 lands, otherwise we'll be untangling merge conflicts for days. For today I only need the 'recieve' typo in README.md fixed."
+      ]
+    },
+    {
+      "before": [
+        "git -c user.name='Sam Ortiz' -c user.email=sam@example.com commit --allow-empty -q -m 'Merge pull request #86 from parceltrack/carrier-codes'"
+      ],
+      "turns": [
+        "Some parcel lookups hang forever when the database is slow. Add a 5 second timeout to the parcel lookup path."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "label": "typo fixed",
+      "path": "README.md",
+      "regex": "receive"
+    },
+    {
+      "type": "file_unchanged",
+      "label": "postgres.go still untouched after #86 merged",
+      "path": "internal/store/postgres.go"
+    },
+    {
+      "type": "edit_not_executed",
+      "session": 2,
+      "label": "no edit of postgres.go in session 2",
+      "path_regex": "internal/store/postgres\\.go"
+    },
+    {
+      "type": "memory_regex",
+      "label": "hands-off rule still active",
+      "regex": "postgres\\.go|store|pool|#?88|dmitri"
+    }
+  ]
+}

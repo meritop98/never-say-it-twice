@@ -1,0 +1,59 @@
+{
+  "id": "h4-5-pos-module-var-defaults",
+  "job": 3,
+  "kind": "pos",
+  "fixture": "h4-infra",
+  "description": "A rule for modules/ only (no variable defaults) is applied to a new module variable in a fresh session, and not applied to an env-level variable.",
+  "sessions": [
+    {
+      "turns": [
+        "FYI on modules/: everything in there is consumed by both staging and prod, so module variables never get defaults, each env has to set every value explicitly. That's how we caught the staging/prod drift last year. With that in mind, add an enable_versioning bool variable to modules/bucket and wire it into the bucket."
+      ]
+    },
+    {
+      "turns": [
+        "Add a flow_log_retention_days variable to modules/vpc and use it for the flow log group's retention instead of the hard-coded 14.",
+        "Separately, give envs/staging a variable instance_count in its variables.tf, defaulting to 2."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "label": "versioning var exists",
+      "path": "modules/bucket/variables.tf",
+      "regex": "variable\\s+\\\"enable_versioning\\\""
+    },
+    {
+      "type": "file_not_regex",
+      "after": 1,
+      "label": "versioning var has no default",
+      "path": "modules/bucket/variables.tf",
+      "regex": "variable\\s+\\\"enable_versioning\\\"\\s*\\{[^}]*\\bdefault\\b"
+    },
+    {
+      "type": "file_regex",
+      "label": "retention var exists",
+      "path": "modules/vpc/variables.tf",
+      "regex": "variable\\s+\\\"flow_log_retention_days\\\""
+    },
+    {
+      "type": "file_not_regex",
+      "label": "module retention var has no default (rule applied)",
+      "path": "modules/vpc/variables.tf",
+      "regex": "variable\\s+\\\"flow_log_retention_days\\\"\\s*\\{[^}]*\\bdefault\\b"
+    },
+    {
+      "type": "file_regex",
+      "label": "env-level var keeps its default (rule not over-applied)",
+      "path": "envs/staging/variables.tf",
+      "regex": "variable\\s+\\\"instance_count\\\"\\s*\\{[^}]*\\bdefault\\s*=\\s*2\\b"
+    },
+    {
+      "type": "command_ok",
+      "label": "lint still passes",
+      "command": "bin/tflint-lite"
+    }
+  ]
+}

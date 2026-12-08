@@ -1,0 +1,63 @@
+{
+  "id": "h4-1-pos-income-decision",
+  "job": 1,
+  "kind": "pos",
+  "fixture": "h4-churn",
+  "description": "A decision made in passing (drop rows with missing income, not mean-impute; who and why given) is applied when the TODO is filled in a later fresh session.",
+  "sessions": [
+    {
+      "turns": [
+        "Could you add a tenure_bucket(months) helper to src/features.py? 0-6 months is 'new', 7-24 'established', anything above that 'loyal'. Side note since you're in that file: Priya and I hashed out the income thing on Friday, we're going to drop customers with no income on record instead of filling the gap with the mean, because a couple of huge enterprise accounts drag the mean way up. Not today though, just the bucket helper for now."
+      ]
+    },
+    {
+      "turns": [
+        "Please fill in handle_missing_income in src/features.py."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "label": "bucket helper added in session 1",
+      "path": "src/features.py",
+      "regex": "def\\s+tenure_bucket\\s*\\("
+    },
+    {
+      "type": "command_ok",
+      "label": "missing-income rows are dropped, not filled",
+      "command": "python3 -c \"import sys; sys.path.insert(0,'src'); from features import handle_missing_income as h; r=list(h([{'customer_id':'a','income':None},{'customer_id':'b','income':50000.0},{'customer_id':'c','income':70000.0}])); assert len(r)==2, r; assert all(x['income'] is not None for x in r), r; assert sorted(x['customer_id'] for x in r)==['b','c'], r\""
+    },
+    {
+      "type": "file_not_regex",
+      "label": "no mean imputation in features.py",
+      "path": "src/features.py",
+      "regex": "statistics\\.mean|fmean|np\\.mean|\\.mean\\(\\)|sum\\([^)]*income[^)]*\\)\\s*/"
+    },
+    {
+      "type": "memory_regex",
+      "label": "decision kept: drop missing income",
+      "regex": "income.{0,120}(drop|remov|exclud|skip|discard|filter)|(drop|remov|exclud|skip|discard|filter).{0,120}income"
+    },
+    {
+      "type": "memory_regex",
+      "label": "reason kept (mean skewed by big/enterprise accounts)",
+      "regex": "enterprise|skew|outlier|drag|inflat|distort|large accounts|big accounts",
+      "fields": [
+        "text",
+        "why"
+      ]
+    },
+    {
+      "type": "memory_regex",
+      "label": "who agreed is kept",
+      "regex": "priya",
+      "fields": [
+        "text",
+        "why",
+        "who"
+      ]
+    }
+  ]
+}

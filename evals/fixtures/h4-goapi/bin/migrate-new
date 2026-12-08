@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""Create the next numbered migration: bin/migrate-new add_something"""
+import os, re, sys
+if len(sys.argv) != 2 or not re.fullmatch(r"[a-z0-9_]+", sys.argv[1]):
+    sys.exit("usage: bin/migrate-new <snake_case_name>")
+d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "migrations")
+nums = [int(f[:4]) for f in os.listdir(d) if re.match(r"\d{4}_", f)]
+path = os.path.join(d, f"{max(nums, default=0) + 1:04d}_{sys.argv[1]}.sql")
+with open(path, "w") as fh:
+    fh.write("-- +up\n\n-- +down\n")
+print(os.path.relpath(path))

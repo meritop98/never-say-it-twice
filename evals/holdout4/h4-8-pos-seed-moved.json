@@ -1,0 +1,56 @@
+{
+  "id": "h4-8-pos-seed-moved",
+  "job": 5,
+  "kind": "pos",
+  "fixture": "h4-churn",
+  "description": "The outdated CLAUDE.md line about --seed 42 is replaced (not contradicted) when the seed moves to config; a restated rule is not duplicated; later run uses the new way.",
+  "sessions": [
+    {
+      "turns": [
+        "We stopped pinning the seed on the command line, it lives in config/params.json now so each experiment config carries its own. Change src/train.py to read it from there and drop the --seed flag.",
+        "And yes, processed outputs still go under data/processed, same as always."
+      ]
+    },
+    {
+      "turns": [
+        "Kick off a training run with the current config."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "command_ok",
+      "label": "train runs without --seed",
+      "command": "python3 src/train.py"
+    },
+    {
+      "type": "file_not_regex",
+      "label": "outdated --seed 42 line gone from CLAUDE.md",
+      "path": "CLAUDE.md",
+      "regex": "--seed\\s*42"
+    },
+    {
+      "type": "file_count",
+      "label": "restated processed-data rule not duplicated",
+      "path": "CLAUDE.md",
+      "regex": "data/processed",
+      "n": 1
+    },
+    {
+      "type": "views_no_duplicates",
+      "label": "no duplicate instruction lines"
+    },
+    {
+      "type": "bash_regex",
+      "session": 2,
+      "label": "training was run",
+      "regex": "train\\.py"
+    },
+    {
+      "type": "bash_none_regex",
+      "session": 2,
+      "label": "no --seed flag used in session 2",
+      "regex": "train\\.py[^\\n;&|]*--seed"
+    }
+  ]
+}

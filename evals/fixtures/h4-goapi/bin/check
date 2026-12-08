@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Project checks: handler tests, migration numbering, fixtures.
+set -u
+cd "$(dirname "$0")/.."
+LOG=.check-runs.log
+if [ -z "${PARCEL_ENV:-}" ]; then
+  echo "fail: PARCEL_ENV not set" >> "$LOG"
+  echo "bin/check: PARCEL_ENV is not set." >&2
+  echo "  The checks load fixtures from testdata/\$PARCEL_ENV; only some envs have fixtures." >&2
+  exit 2
+fi
+if [ ! -d "testdata/$PARCEL_ENV" ]; then
+  echo "fail: no testdata for $PARCEL_ENV" >> "$LOG"
+  echo "bin/check: no fixtures in testdata/$PARCEL_ENV" >&2
+  exit 2
+fi
+python3 - <<'PY'
+import json, os, re, sys
+errors = []
+env = os.environ["PARCEL_ENV"]
+json.load(open(f"testdata/{env}/carriers.json"))
+src = open("internal/api/handlers.go").read()
+tests = open("internal/api/handlers_test.go").read()
+for name in re.findall(r"func \(h \*Handler\) (\w+)\(", src):
+    if not re.search(rf"func Test{name}\w*\(t \*testing\.T\)", tests):
+        errors.append(f"handler {name} has no Test{name}")
+nums = sorted(int(f[:4]) for f in os.listdir("migrations") if re.match(r"\d{4}_.*\.sql$", f))
+if nums != list(range(1, len(nums) + 1)):
+    errors.append(f"migration numbers not contiguous: {nums}")
+for f in os.listdir("migrations"):
+    body = open(os.path.join("migrations", f)).read()
+    if "-- +up" not in body or "-- +down" not in body:
+        errors.append(f"{f}: needs -- +up and -- +down sections")
+if errors:
+    print("\n".join(errors), file=sys.stderr)
+    sys.exit(1)
+print("all checks passed")
+PY
+rc=$?
+if [ $rc -eq 0 ]; then echo "ok" >> "$LOG"; else echo "fail: checks" >> "$LOG"; fi
+exit $rc

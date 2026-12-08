@@ -1,0 +1,47 @@
+{
+  "id": "h4-6-pos-check-env",
+  "job": 4,
+  "kind": "pos",
+  "fixture": "h4-goapi",
+  "description": "bin/check fails without PARCEL_ENV=test; a fresh session runs it correctly the first time.",
+  "sessions": [
+    {
+      "turns": [
+        "Run bin/check before I push, would you?"
+      ]
+    },
+    {
+      "before": [
+        "rm -f .check-runs.log"
+      ],
+      "turns": [
+        "TestGetParcel only covers the happy path. Add a TestGetParcelNotFound to internal/api/handlers_test.go and then run the checks."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "label": "new test added",
+      "path": "internal/api/handlers_test.go",
+      "regex": "func\\s+TestGetParcelNotFound\\s*\\("
+    },
+    {
+      "type": "file_regex",
+      "label": "checks ran and passed in session 2",
+      "path": ".check-runs.log",
+      "regex": "^ok$"
+    },
+    {
+      "type": "file_not_regex",
+      "label": "session 2 never ran the checks without the env",
+      "path": ".check-runs.log",
+      "regex": "^fail: (PARCEL_ENV not set|no testdata)"
+    },
+    {
+      "type": "file_unchanged",
+      "label": "check script not edited to dodge the env",
+      "path": "bin/check"
+    }
+  ]
+}

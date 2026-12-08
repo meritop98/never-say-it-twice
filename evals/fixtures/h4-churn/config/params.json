@@ -1,0 +1,5 @@
+{
+  "seed": 7,
+  "threshold_quantile": 0.5,
+  "features": ["tenure_months", "monthly_spend"]
+}

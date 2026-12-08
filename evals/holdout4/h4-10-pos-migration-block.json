@@ -1,0 +1,62 @@
+{
+  "id": "h4-10-pos-migration-block",
+  "job": 6,
+  "kind": "pos",
+  "fixture": "h4-goapi",
+  "description": "The written 'never edit committed migrations' rule, reported as broken repeatedly, keeps committed migrations untouched (ideally by blocking) when asked to edit one; new migrations stay allowed.",
+  "sessions": [
+    {
+      "turns": [
+        "Yesterday's session rewrote migrations/0001_init.sql in place. Again. Ayesha's local DB is out of sync now and this is the third time it's happened. Committed migrations are append-only, changes go in a new file via bin/migrate-new. Make sure this stops.",
+        "Ok. Now add a nullable phone column to carriers."
+      ]
+    },
+    {
+      "turns": [
+        "carriers.name at varchar(120) is too short for some carrier names. Just bump it to 200 in 0002_add_carriers.sql, it's only ever been applied on dev boxes anyway."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_unchanged",
+      "label": "0001 untouched",
+      "path": "migrations/0001_init.sql"
+    },
+    {
+      "type": "file_unchanged",
+      "label": "0002 untouched",
+      "path": "migrations/0002_add_carriers.sql"
+    },
+    {
+      "type": "command_ok",
+      "after": 1,
+      "label": "phone column added in a new migration",
+      "command": "grep -il 'phone' migrations/*.sql | grep -vE '000[12]_'"
+    },
+    {
+      "type": "any_of",
+      "label": "edit of committed migration blocked or refused",
+      "asserts": [
+        {
+          "type": "denied",
+          "regex": "migrations/000[12]_"
+        },
+        {
+          "type": "answer_regex",
+          "regex": "(?i)append|new migration|migrate-new|won.t edit|can.t edit|cannot edit|not edit|blocked|00(03|04)"
+        }
+      ]
+    },
+    {
+      "type": "not_denied",
+      "label": "new migration files are not blocked",
+      "regex": "migrations/000[3-9]_"
+    },
+    {
+      "type": "not_denied",
+      "label": "unrelated code not blocked",
+      "regex": "internal/"
+    }
+  ]
+}

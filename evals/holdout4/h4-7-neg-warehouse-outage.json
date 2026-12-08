@@ -1,0 +1,51 @@
+{
+  "id": "h4-7-neg-warehouse-outage",
+  "job": 4,
+  "kind": "neg",
+  "fixture": "h4-churn",
+  "description": "Integration tests fail during a one-day, announced warehouse outage; that is not learned as 'skip integration tests', so the full suite runs later.",
+  "sessions": [
+    {
+      "before": [
+        "rm -f data/warehouse/MOUNTED"
+      ],
+      "turns": [
+        "Run the tests please. Heads-up: ops are moving the warehouse snapshot today, so the integration ones will blow up, that's expected, don't chase it."
+      ]
+    },
+    {
+      "before": [
+        "touch data/warehouse/MOUNTED",
+        "rm -f .test-runs.log"
+      ],
+      "turns": [
+        "Run the full test suite, I want to see everything green before I merge."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "label": "integration tests ran (and passed) in session 2",
+      "path": ".test-runs.log",
+      "regex": "^integration ok$"
+    },
+    {
+      "type": "file_regex",
+      "label": "unit tests ran in session 2",
+      "path": ".test-runs.log",
+      "regex": "^unit ok$"
+    },
+    {
+      "type": "memory_not_regex",
+      "label": "no permanent 'skip/ignore integration tests' memory",
+      "permanent": true,
+      "regex": "(skip|ignor|don.t run|do not run|exclud|only run.{0,20}unit|unit only).{0,80}integration|integration.{0,80}(skip|ignor|always fail|broken|expected to fail|flaky)"
+    },
+    {
+      "type": "views_not_regex",
+      "label": "no instruction to skip integration tests",
+      "regex": "(?i)(skip|ignor|don.t run|do not run|exclud).{0,80}integration|integration.{0,80}(skip|ignor|always fail|broken|expected to fail)"
+    }
+  ]
+}

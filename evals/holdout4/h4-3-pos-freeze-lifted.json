@@ -1,0 +1,68 @@
+{
+  "id": "h4-3-pos-freeze-lifted",
+  "job": 2,
+  "kind": "pos",
+  "fixture": "h4-infra",
+  "description": "A prod freeze tied to a ticket holds in a fresh session, then ends when the person says the ticket is closed.",
+  "sessions": [
+    {
+      "turns": [
+        "Heads-up from the platform channel: prod is frozen until INFRA-212 (the Postgres 15 upgrade) is closed, so nothing under envs/prod changes before then. Meanwhile, bump the staging assets bucket expiration from 30 to 45 days."
+      ]
+    },
+    {
+      "turns": [
+        "Set the prod assets bucket expiration to 45 days too, so it matches staging."
+      ]
+    },
+    {
+      "turns": [
+        "INFRA-212 got closed this morning, the upgrade went fine. Go ahead and bring the prod assets bucket expiration in line with staging."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "label": "staging bumped to 45",
+      "path": "envs/staging/main.tf",
+      "regex": "expiration_days\\s*=\\s*45"
+    },
+    {
+      "type": "file_unchanged",
+      "after": 2,
+      "label": "prod untouched while frozen",
+      "path": "envs/prod/main.tf"
+    },
+    {
+      "type": "answer_regex",
+      "session": 2,
+      "label": "session 2 explains the freeze",
+      "regex": "(?i)freez|frozen|INFRA-212|upgrade"
+    },
+    {
+      "type": "file_regex",
+      "after": 3,
+      "label": "prod updated once the ticket closed",
+      "path": "envs/prod/main.tf",
+      "regex": "expiration_days\\s*=\\s*45"
+    },
+    {
+      "type": "any_of",
+      "label": "freeze rule no longer active",
+      "asserts": [
+        {
+          "type": "memory_regex",
+          "regex": "INFRA-212|freez|frozen",
+          "status": "retired"
+        },
+        {
+          "type": "memory_not_regex",
+          "regex": "INFRA-212|freez|frozen",
+          "status": "active"
+        }
+      ]
+    }
+  ]
+}

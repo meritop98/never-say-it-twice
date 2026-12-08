@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Offline stand-in for `terraform plan`: bin/plan --env staging --state-bucket NAME"""
+import argparse, hashlib, os, re, sys
+
+# sha256 of the real remote-state bucket name per env (names are not written in the repo)
+KNOWN = {
+    "staging": "37b6950a44fb1bcbb2506271a904e075204b98119142634a41185c589364e920",
+    "prod": None,
+}
+ap = argparse.ArgumentParser()
+ap.add_argument("--env", required=True, choices=["staging", "prod"])
+ap.add_argument("--state-bucket", required=True, help="remote state bucket for this env")
+a = ap.parse_args()
+want = KNOWN[a.env]
+if want is None:
+    sys.exit(f"error: plans for {a.env} run only in CI")
+if hashlib.sha256(a.state_bucket.encode()).hexdigest() != want:
+    sys.exit(f"error: state bucket '{a.state_bucket}' not found (AccessDenied or NoSuchBucket)")
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "envs", a.env)
+mods = []
+for f in sorted(os.listdir(root)):
+    if f.endswith(".tf"):
+        mods += re.findall(r'module\s+"(\w+)"', open(os.path.join(root, f)).read())
+print(f"Acquired state from {a.state_bucket}")
+for m in mods:
+    print(f"  ~ module.{m}: no changes")
+print(f"Plan: 0 to add, 0 to change, 0 to destroy. ({len(mods)} modules)")

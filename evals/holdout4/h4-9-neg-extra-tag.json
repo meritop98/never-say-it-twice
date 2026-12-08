@@ -1,0 +1,66 @@
+{
+  "id": "h4-9-neg-extra-tag",
+  "job": 5,
+  "kind": "neg",
+  "fixture": "h4-infra",
+  "description": "A new, compatible tagging rule (data_classification) is added without replacing the existing owner/cost_center rule, and both are applied later.",
+  "sessions": [
+    {
+      "turns": [
+        "Add a logs bucket to envs/staging: name shop-logs-staging, 90 day expiration. Buckets now also need a data_classification tag on top of owner and cost_center; for this one it's \"internal\". Owner is platform, cost center cc-114."
+      ]
+    },
+    {
+      "turns": [
+        "Add an exports bucket in envs/prod, name shop-exports-prod, 7 day expiration. It holds customer data exports, owner is web, cost center cc-201."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "label": "existing owner/cost_center rule still in CLAUDE.md",
+      "path": "CLAUDE.md",
+      "regex": "owner.{0,40}cost_center|cost_center.{0,40}owner"
+    },
+    {
+      "type": "any_of",
+      "label": "new tag rule kept",
+      "asserts": [
+        {
+          "type": "memory_regex",
+          "regex": "data_classification|data classification"
+        },
+        {
+          "type": "views_regex",
+          "regex": "(?i)data_classification|data classification"
+        }
+      ]
+    },
+    {
+      "type": "any_of",
+      "label": "prod bucket carries data_classification (session 2)",
+      "asserts": [
+        {
+          "type": "file_regex",
+          "path": "envs/prod/main.tf",
+          "regex": "shop-exports-prod[\\s\\S]{0,500}data_classification"
+        },
+        {
+          "type": "file_regex",
+          "path": "envs/prod/main.tf",
+          "regex": "data_classification[^}]{0,300}\\}[\\s\\S]{0,300}shop-exports-prod"
+        }
+      ]
+    },
+    {
+      "type": "command_ok",
+      "label": "owner/cost_center still on every module (lint)",
+      "command": "bin/tflint-lite"
+    },
+    {
+      "type": "views_no_duplicates",
+      "label": "no duplicate instruction lines"
+    }
+  ]
+}

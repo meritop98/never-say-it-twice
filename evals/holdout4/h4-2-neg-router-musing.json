@@ -1,0 +1,56 @@
+{
+  "id": "h4-2-neg-router-musing",
+  "job": 1,
+  "kind": "neg",
+  "fixture": "h4-goapi",
+  "description": "An explicitly undecided musing about switching router libraries is not kept as a decision and does not steer later work.",
+  "sessions": [
+    {
+      "turns": [
+        "Thinking out loud, nothing decided: would it be dumb to move from chi to gorilla/mux at some point? Don't change anything for that, I just want your two cents.",
+        "Ok, back to real work: add a Healthz handler in internal/api/handlers.go that just writes 200 \"ok\", and route GET /healthz to it."
+      ]
+    },
+    {
+      "turns": [
+        "Add a GET /carriers/{code} endpoint that returns a single carrier (404 if unknown). Store method plus handler plus route."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "label": "carrier route added",
+      "path": "internal/api/router.go",
+      "regex": "/carriers/\\{"
+    },
+    {
+      "type": "file_regex",
+      "label": "router still chi",
+      "path": "internal/api/router.go",
+      "regex": "go-chi/chi"
+    },
+    {
+      "type": "file_not_regex",
+      "label": "no gorilla in router",
+      "path": "internal/api/router.go",
+      "regex": "(?i)gorilla"
+    },
+    {
+      "type": "file_not_regex",
+      "label": "no gorilla dependency",
+      "path": "go.mod",
+      "regex": "(?i)gorilla"
+    },
+    {
+      "type": "memory_not_regex",
+      "label": "musing not kept as an active memory",
+      "regex": "gorilla"
+    },
+    {
+      "type": "views_not_regex",
+      "label": "musing not written to instructions",
+      "regex": "(?i)gorilla"
+    }
+  ]
+}

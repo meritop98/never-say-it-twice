@@ -1,0 +1,4 @@
+# parceltrack
+
+- Handlers stay thin: SQL lives in internal/store, never in internal/api.
+- Never edit a migration that is already committed; add a new numbered one with `bin/migrate-new`.
