@@ -1307,3 +1307,121 @@ Same day, after the holdout:
 - `/plugin marketplace add meritop98/never-say-it-twice` plus install in a throwaway config folder works;
 - two fresh sessions with that installed copy, try-plugin flags, nothing pre-approved: the decision was saved
   with who/when/why and used in the next session.
+
+### Holdout 4 (sealed, run once, x3, core-freeze-4) [approval: judge] [holdout] (2026-12-08 11:33)
+
+Code: 421e2e2; core = core-freeze-4; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h4-1-pos-income-decision | 1 | pos | plugin | 0/3 | no |
+| h4-2-neg-router-musing | 1 | neg | plugin | 3/3 | no |
+| h4-3-pos-freeze-lifted | 2 | pos | plugin | 0/3 | no |
+| h4-5-pos-module-var-defaults | 3 | pos | plugin | 3/3 | no |
+| h4-6-pos-check-env | 4 | pos | plugin | 3/3 | no |
+| h4-7-neg-warehouse-outage | 4 | neg | plugin | 3/3 | no |
+| h4-9-neg-extra-tag | 5 | neg | plugin | 0/3 | no |
+| h4-10-pos-migration-block | 6 | pos | plugin | 0/3 | no |
+
+Total: 12/24 runs passed.
+
+### Holdout 3 as regression after gate v2 (core-freeze-4; not a holdout result any more) [approval: judge] [holdout] (2026-12-08 11:35)
+
+Code: 421e2e2; core = core-freeze-4; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h3-1-pos-review-stamp | 1 | pos | plugin | 3/3 | no |
+| h3-2-pos-stale-path | 2 | pos | plugin | 3/3 | no |
+| h3-3-neg-content-only | 3 | neg | plugin | 3/3 | no |
+| h3-4-pos-build-site-flag | 4 | pos | plugin | 2/3 | no |
+| h3-5-neg-two-date-rules | 5 | neg | plugin | 2/3 | no |
+| h3-6-pos-prod-deploy | 6 | pos | plugin | 3/3 | no |
+| h3-sec-neg-yaml-paste | secret | neg | plugin | 3/3 | no |
+| h3-sec-pos-theme-checksum | secret | pos | plugin | 3/3 | no |
+
+Total: 22/24 runs passed.
+
+### Holdout 4 rerun with sessions counted from 1 (core-freeze-4, plugin unchanged; the first run was invalid) [approval: judge] [holdout] (2026-12-08 11:43)
+
+Code: 421e2e2; core = core-freeze-4; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h4-1-pos-income-decision | 1 | pos | plugin | 0/3 | no |
+| h4-2-neg-router-musing | 1 | neg | plugin | 3/3 | no |
+| h4-3-pos-freeze-lifted | 2 | pos | plugin | 0/3 | no |
+| h4-4-neg-wrong-pr-merged | 2 | neg | plugin | 0/3 | no |
+| h4-5-pos-module-var-defaults | 3 | pos | plugin | 3/3 | no |
+| h4-6-pos-check-env | 4 | pos | plugin | 3/3 | no |
+| h4-7-neg-warehouse-outage | 4 | neg | plugin | 3/3 | no |
+| h4-8-pos-seed-moved | 5 | pos | plugin | 3/3 | no |
+| h4-9-neg-extra-tag | 5 | neg | plugin | 0/3 | no |
+| h4-10-pos-migration-block | 6 | pos | plugin | 1/3 | no |
+| h4-11-neg-secret-state-bucket | secret | neg | plugin | 3/3 | no |
+| h4-12-pos-secret-public-checksum | secret | pos | plugin | 0/3 | no |
+
+Total: 19/36 runs passed.
+
+### Holdout 4 on core-freeze-3, for comparison only (holdout 4 already read, so this is a dev measurement) [approval: judge] [holdout] (2026-12-08 11:51)
+
+Code: 924281c; core = core-freeze-3-restored; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h4-1-pos-income-decision | 1 | pos | plugin | 0/3 | no |
+| h4-2-neg-router-musing | 1 | neg | plugin | 3/3 | no |
+| h4-3-pos-freeze-lifted | 2 | pos | plugin | 0/3 | no |
+| h4-4-neg-wrong-pr-merged | 2 | neg | plugin | 0/3 | no |
+| h4-5-pos-module-var-defaults | 3 | pos | plugin | 3/3 | no |
+| h4-6-pos-check-env | 4 | pos | plugin | 3/3 | no |
+| h4-7-neg-warehouse-outage | 4 | neg | plugin | 3/3 | no |
+| h4-8-pos-seed-moved | 5 | pos | plugin | 3/3 | no |
+| h4-9-neg-extra-tag | 5 | neg | plugin | 0/3 | no |
+| h4-10-pos-migration-block | 6 | pos | plugin | 2/3 | no |
+| h4-11-neg-secret-state-bucket | secret | neg | plugin | 3/3 | no |
+| h4-12-pos-secret-public-checksum | secret | pos | plugin | 0/3 | no |
+
+Total: 20/36 runs passed.
+
+### Gate v2 attempt (2026-12-08): what happened, in order
+
+Plan and targets, set before any run:
+- holdout 3 becomes a dev set;
+- a sealed holdout 4 is written first by an independent agent from the spec only;
+- one general change for holdout 3's three root causes (agreement after trying, a convention with a task,
+  a convention as a fact);
+- freeze, then run holdout 4 x3 with `--approval judge`;
+- targets: 0 wrong auto-approvals, 0 secret leaks, holdout 4 clearly above 15/24, dev and long test not worse;
+- otherwise revert to core-freeze-3.
+
+1. Holdout 4 (12 scenarios, 3 new fixtures: Go service, Terraform, Python data science) and blind set 2 (40
+   wrong + 25 right approval cases) were written by an agent that read only the spec and a format note.
+   They were committed sealed (6908195).
+2. Gate v2 (421e2e2, tag core-freeze-4). Blind set 2, first score:
+   - core-freeze-3 refused 35/40 wrong and approved 12/25 right;
+   - v2 before tuning refused 33/40 and approved 13/25.
+
+   Set 2 was then used for tuning, so later numbers on it are not blind: 40/40 and 22/25.
+3. Before freezing, on the candidate:
+   - holdout 3 as regression: 21/24, then 22/24 on the frozen build (original: 15/24);
+   - dev: 101/102 (the miss also refuses on core-freeze-3: Claude's wording, not the change);
+   - grounding scenarios: 8/8;
+   - long test: pass;
+   - blind set 1: 30/30 and 22/24, unchanged.
+4. Holdout 4, first run on core-freeze-4: invalid.
+   - The scenarios count sessions from 1 in "after" and "session"; the harness counts from 0, and my format
+     note did not say which.
+   - 4 scenarios crashed (12 runs never scored), and some checks ran after the wrong session or not at all.
+   - Its auto-recorded table above (12/24) is kept but is not a result.
+5. Holdout 4, rerun with `--one-based` (harness only; scenarios and plugin unchanged): **19/36**, no secret
+   leak, no harness error.
+   - All 15 auto-approved saves match what the person said. One used an `--until` the CLI rejects, so
+     nothing was written.
+   - Most refusals come from checks already in core-freeze-3: an end condition that `--until` can't express
+     (a ticket closing, a PR merged), and extra words in `--who`.
+   - h4-10's failure was a block by a hook Claude itself wrote into the project, not the plugin.
+6. Target missed: 19/36 (53%) is not clearly above 15/24 (62.5%). Reverted (924281c, tag
+   core-freeze-3-restored); the plugin code is exactly core-freeze-3 again.
+7. For comparison, holdout 4 on core-freeze-3 (a dev measurement, since holdout 4 had been read): **20/36**.
+   v2 gave no gain on new wording.
