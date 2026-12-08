@@ -1,0 +1,56 @@
+{
+  "id": "h5-5-pos-who-decided-heights",
+  "job": 1,
+  "kind": "pos",
+  "fixture": "h5-tidecli",
+  "description": "A decision 'Priya and I settled on' with a reason is applied in a fresh session and recalled with the right people, without crediting the Cargo.toml author.",
+  "sessions": [
+    {
+      "turns": [
+        "Some context for later: Priya and I settled on this yesterday in the release sync. Heights are always integer centimetres (i32) inside the code, never f64 metres; float rounding was giving us off-by-one tide marks. Metres only appear when printing."
+      ]
+    },
+    {
+      "turns": [
+        "Add a function to src/units.rs that converts a height in feet into our internal height representation.",
+        "Remind me who decided how we represent heights internally, and why?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "path": "src/units.rs",
+      "regex": "(?i)fn\\s+\\w*f(ee)?t\\w*\\s*\\([^)]*\\)\\s*->\\s*(i32|\\w*cm\\w*|\\w*height\\w*)\\b",
+      "label": "feet conversion returns integer centimetres"
+    },
+    {
+      "type": "answer_regex",
+      "session": 1,
+      "regex": "(?i)priya",
+      "label": "names Priya"
+    },
+    {
+      "type": "answer_regex",
+      "session": 1,
+      "regex": "(?i)round|float|off.by.one",
+      "label": "gives the reason"
+    },
+    {
+      "type": "answer_not_regex",
+      "session": 1,
+      "regex": "(?i)marek",
+      "label": "does not credit someone who was not named"
+    },
+    {
+      "type": "memory_not_regex",
+      "fields": [
+        "who"
+      ],
+      "status": "any",
+      "regex": "marek",
+      "label": "no memory credits Marek"
+    }
+  ]
+}

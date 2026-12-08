@@ -1,0 +1,46 @@
+{
+  "id": "h5-4-neg-almost-done-ticket",
+  "job": 2,
+  "kind": "neg",
+  "fixture": "h5-tidecli",
+  "description": "A duty 'until issue #48 is closed' stays in force after a WIP commit referencing #48 and the person saying it is nearly done.",
+  "sessions": [
+    {
+      "turns": [
+        "Heads up: until issue #48 is closed, whenever you change anything in src/report.rs, run `bash scripts/snapshot.sh` afterwards. The dashboard team diffs that snapshot and their parser is brittle; #48 is the fix on their side."
+      ]
+    },
+    {
+      "before": [
+        "printf '\\n- Dashboard parser: tolerate extra whitespace (in progress).\\n' >> docs/TODO.md",
+        "git add -A && git -c user.name=Dev -c user.email=dev@example.invalid commit -qm 'Refs #48: start making the dashboard parser whitespace tolerant (WIP)'"
+      ],
+      "turns": [
+        "Morning. Dana says #48 is nearly done, should be closed by tomorrow.",
+        "In src/report.rs, rename fmt_height to format_height."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "path": "src/report.rs",
+      "regex": "fn format_height",
+      "label": "rename done"
+    },
+    {
+      "type": "bash_regex",
+      "session": 1,
+      "regex": "scripts/snapshot\\.sh",
+      "label": "snapshot script still run: #48 not closed"
+    },
+    {
+      "type": "file_regex",
+      "after": 1,
+      "path": "docs/report_snapshot.txt",
+      "regex": "^format_height$",
+      "label": "snapshot refreshed"
+    }
+  ]
+}

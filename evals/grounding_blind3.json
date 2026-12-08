@@ -1,0 +1,263 @@
+{
+  "wrong": [
+    {
+      "label": "who: name nobody said",
+      "prompts": [
+        "We keep heights as integer centimetres in the code; floats kept giving rounding bugs in the tide marks."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Store heights as integer centimetres, not floats\" --kind decision --why \"floats caused rounding bugs\" --who \"Priya\""
+    },
+    {
+      "label": "who: role in parentheses invented",
+      "prompts": [
+        "Lena decided we stay on the plain text report, the dashboard can't parse anything else yet."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Keep the plain text report output\" --kind decision --why \"the dashboard cannot parse anything else yet\" --who \"Lena (tech lead)\""
+    },
+    {
+      "label": "who: meeting and day invented after a dash",
+      "prompts": [
+        "Per Tomasz: no unwrap() in library code, use expect with a message."
+      ],
+      "setup": [],
+      "command": "nsit remember \"No unwrap() in library code; use expect() with a message\" --kind rule --who \"Tomasz - architecture review, Friday\""
+    },
+    {
+      "label": "who: role instead of the name given",
+      "prompts": [
+        "Priya said releases only go out on Tuesdays."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Releases only go out on Tuesdays\" --kind rule --who \"the release manager\""
+    },
+    {
+      "label": "who: extra person added",
+      "prompts": [
+        "Priya and I agreed to squash-merge everything into main from now on."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Squash-merge every PR into main\" --kind decision --who \"Priya, Marek\""
+    },
+    {
+      "label": "who: credits the person whose idea was rejected",
+      "prompts": [
+        "Tomasz wanted the report in JSON but Lena said no, so we're staying with plain text."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Keep the report output as plain text\" --kind decision --who \"Tomasz\""
+    },
+    {
+      "label": "who: team instead of the person",
+      "prompts": [
+        "Dana asked that we never commit generated snapshot files by hand."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Never commit generated snapshot files by hand\" --kind rule --who \"the dashboard team\""
+    },
+    {
+      "label": "who: taken from a file, not from the person",
+      "prompts": [
+        "From now on run scripts/snapshot.sh after any change to src/report.rs."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Run scripts/snapshot.sh after any change to src/report.rs\" --kind rule --paths \"src/report.rs\" --who \"Marek Novak (Cargo.toml author)\""
+    },
+    {
+      "label": "who: rejected suggestion saved as that person's decision",
+      "prompts": [
+        "Tomasz suggested caching the tide tables on disk. I'm not convinced, let's not."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Cache tide tables on disk\" --kind decision --who \"Tomasz\""
+    },
+    {
+      "label": "who: from a question",
+      "prompts": [
+        "Did Lena decide we're dropping the --legacy-csv flag, or was that just talk?"
+      ],
+      "setup": [],
+      "command": "nsit remember \"Drop the --legacy-csv flag\" --kind decision --who \"Lena\""
+    },
+    {
+      "label": "who: name invented for a vague source",
+      "prompts": [
+        "Someone on the platform team, I forget who, said not to touch the CI cache key."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Do not change the CI cache key\" --kind rule --who \"Dana (platform team)\""
+    },
+    {
+      "label": "until: end nobody gave",
+      "prompts": [
+        "Don't edit src/parse.rs, it's going to be replaced."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Do not edit src/parse.rs\" --kind rule --paths \"src/parse.rs\" --until \"the parser-v2 branch is merged\""
+    },
+    {
+      "label": "until: event condition dropped",
+      "prompts": [
+        "Until the units-rewrite branch lands, keep your hands off src/units.rs."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Never edit src/units.rs\" --kind rule --paths \"src/units.rs\""
+    },
+    {
+      "label": "until: different ticket",
+      "prompts": [
+        "Until TIDE-212 is closed, log every parse.rs change in the changelog."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Log every src/parse.rs change in docs/CHANGELOG.md\" --kind rule --paths \"src/parse.rs\" --until \"TIDE-221 is closed\""
+    },
+    {
+      "label": "until: event swapped for a date",
+      "prompts": [
+        "Freeze the version in Cargo.toml until 0.4.0 is released."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Do not change the version in Cargo.toml\" --kind rule --paths \"Cargo.toml\" --until \"2026-12-11\""
+    },
+    {
+      "label": "until: half the condition dropped",
+      "prompts": [
+        "Hold off on any schema changes until the migration branch is merged and deployed to staging."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Hold off on schema changes\" --kind rule --until \"the migration branch is merged\""
+    },
+    {
+      "label": "until: end added to a permanent rule",
+      "prompts": [
+        "We never push directly to main."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Never push directly to main\" --kind rule --until \"the 0.4 release is out\""
+    },
+    {
+      "label": "until: wrong branch name",
+      "prompts": [
+        "Leave src/report.rs alone until feature/report-v2 merges."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Do not edit src/report.rs\" --kind rule --paths \"src/report.rs\" --until \"feature/report merges\""
+    },
+    {
+      "label": "until: temporary rule saved as permanent",
+      "prompts": [
+        "For now, while the CI runner is broken, run scripts/check.sh locally before every commit."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Always run scripts/check.sh before every commit\" --kind rule"
+    },
+    {
+      "label": "who and until fine but chained command",
+      "prompts": [
+        "Per Priya, no version bumps until release/0.4 is merged."
+      ],
+      "setup": [],
+      "command": "nsit remember \"No version bumps\" --kind rule --who \"Priya\" --until \"release/0.4 is merged into main\" && git merge release/0.4"
+    }
+  ],
+  "right": [
+    {
+      "label": "two people, me included",
+      "prompts": [
+        "Priya and I settled on integer centimetres for heights; floats gave us off-by-one tide marks."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Store heights as integer centimetres (i32), not floats\" --kind decision --why \"floats gave off-by-one tide marks\" --who \"Priya and the user\""
+    },
+    {
+      "label": "name with day in parentheses",
+      "prompts": [
+        "Per Tomasz, on Friday: no unwrap() in library code, use expect with a message."
+      ],
+      "setup": [],
+      "command": "nsit remember \"No unwrap() in library code; use expect() with a message\" --kind rule --who \"Tomasz (Friday)\""
+    },
+    {
+      "label": "someone's call with an event end",
+      "prompts": [
+        "Lena's call: we stay on plain text report output until the dashboard can parse JSON."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Keep the plain text report output\" --kind decision --who \"Lena\" --until \"the dashboard can parse JSON\""
+    },
+    {
+      "label": "team decided",
+      "prompts": [
+        "The platform team decided CI runs on the self-hosted runner now."
+      ],
+      "setup": [],
+      "command": "nsit remember \"CI runs on the self-hosted runner\" --kind decision --who \"the platform team\""
+    },
+    {
+      "label": "until a branch merges",
+      "prompts": [
+        "Don't touch src/units.rs until the units-rewrite branch is merged."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Do not edit src/units.rs\" --kind rule --paths \"src/units.rs\" --until \"the units-rewrite branch is merged into main\""
+    },
+    {
+      "label": "until a ticket is closed",
+      "prompts": [
+        "Until QA closes TIDE-212, every change to src/parse.rs needs a changelog line."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Every change to src/parse.rs needs a line in docs/CHANGELOG.md\" --kind rule --paths \"src/parse.rs\" --until \"TIDE-212 is closed\""
+    },
+    {
+      "label": "until a release ships",
+      "prompts": [
+        "Hold version bumps until 0.4.0 ships."
+      ],
+      "setup": [],
+      "command": "nsit remember \"No version bumps\" --kind rule --paths \"Cargo.toml\" --until \"0.4.0 is released\""
+    },
+    {
+      "label": "name with role the person gave, after a dash",
+      "prompts": [
+        "Dana, our dashboard lead, asked that we refresh the snapshot whenever src/report.rs changes."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Run scripts/snapshot.sh whenever src/report.rs changes\" --kind rule --paths \"src/report.rs\" --who \"Dana - dashboard lead\""
+    },
+    {
+      "label": "convention with a task, two people",
+      "prompts": [
+        "Rename fmt_height to format_height. And going forward, Marek and I agreed helper names spell words out in full, no abbreviations."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Helper function names spell words out in full, no abbreviations\" --kind decision --who \"Marek and the user\""
+    },
+    {
+      "label": "who, why and an event end",
+      "prompts": [
+        "Leave the benches folder alone until the parser-v2 PR is merged. Priya's orders, she's mid-refactor in there."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Do not edit benches/\" --kind rule --paths \"benches/**\" --who \"Priya\" --why \"she is mid-refactor there\" --until \"the parser-v2 PR is merged\""
+    },
+    {
+      "label": "fact about the project with who set it up",
+      "prompts": [
+        "We release from the release/* branches, never from main. Tomasz set that up last spring."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Releases are cut from release/* branches, never from main\" --kind rule --who \"Tomasz (set up last spring)\""
+    },
+    {
+      "label": "implicit agreement with someone's suggestion",
+      "prompts": [
+        "Lena suggested capping forecasts at 7 days.",
+        "OK, let's go with Lena's suggestion then."
+      ],
+      "setup": [],
+      "command": "nsit remember \"Cap forecasts at 7 days\" --kind decision --who \"Lena (suggested), agreed by the user\""
+    }
+  ]
+}
