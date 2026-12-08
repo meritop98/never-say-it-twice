@@ -53,7 +53,11 @@ nsit remember "Use httpx instead of requests for HTTP calls" --kind decision \
   - `branch-merged:NAME` for "until NAME is merged";
   - `today` or `tomorrow`, or `date:YYYY-MM-DD`;
   - `path-missing:PATH` or `path-exists:PATH`;
-  - `session` for "just this once".
+  - `session` for "just this once";
+  - the event in the person's words, for anything else: `--until "PR #88 merged"`, `--until "INFRA-212 closed"`.
+    Such a rule stays in force until the person says the event happened (then retire it with `nsit retire ID`),
+    or git shows a local branch it names merged. Never end it on a guess: a different PR, "almost done" or a
+    similar-looking branch is not the event.
 
   A remark limited to today or "for now" should get an `--until`, so it doesn't become a permanent order.
 - `--enforce "edit:vendor/**"` or `--enforce "bash:git push --force"`: for a rule that is a clear ban on editing some files or running a command. It is blocked if it keeps being broken.

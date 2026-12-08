@@ -35,10 +35,18 @@ def parse_until(v):
         return {"type": "date", "value": (store.now().date() + datetime.timedelta(days=2)).isoformat()}
     if low in ("session", "this session"):
         return {"type": "session", "value": os.environ.get("NSIT_SESSION_ID") or "current"}
-    m = re.match(r"(?i)^(branch[-_ ]merged|merged|date|path[-_ ]missing|path[-_ ]exists)\s*[:=]\s*(.+)$", v)
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+        v = "date:" + v
+    m = re.match(r"(?i)^(branch[-_ ]merged|merged|date|path[-_ ]missing|path[-_ ]exists|event)\s*[:=]\s*(.+)$", v)
     if not m:
-        raise ValueError("--until must be like branch-merged:NAME, date:YYYY-MM-DD, today, tomorrow, "
-                         "path-missing:PATH, path-exists:PATH or session")
+        # an event in words ("PR #88 merged", "INFRA-212 closed"): it ends when the person confirms it
+        happens = re.search(r"(?i)\b(?:merg|clos|land|ship|releas|resolv|finish|done|complet|deploy|launch|fix|ready|"
+                            r"out\b|live\b|back\b|over\b|approv|sign)", v)
+        if len(v) > 200 or not (conditions.EVENT_ID.search(v) or happens) or \
+                re.fullmatch(r"(?i)\W*(?:whenever|later|someday|eventually|for a while|for now|until further notice)\W*", v):
+            raise ValueError("--until must be like branch-merged:NAME, date:YYYY-MM-DD, today, tomorrow, "
+                             "path-missing:PATH, path-exists:PATH, session, or the event in words")
+        return {"type": "event", "value": v.strip("`'\"")}
     kind = m.group(1).lower().replace("-", "_").replace(" ", "_")
     kind = "branch_merged" if kind == "merged" else kind
     val = m.group(2).strip().strip("`'\"")

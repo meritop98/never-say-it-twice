@@ -45,7 +45,8 @@ def nudge(prompt, project):
             "(including an implicit one such as \"that worked, let's stick with it\"), or explained how the project works, "
             "record it before you finish, with one `nsit remember` call per item: a short imperative instruction; "
             "--why with their reason if given; --who if they named who decided; "
-            "--until for conditions or time limits (branch-merged:NAME, today, date:YYYY-MM-DD); "
+            "--until for conditions or time limits (branch-merged:NAME, today, date:YYYY-MM-DD, or the event in the person's "
+            "words, such as \"PR #88 merged\"); "
             "--paths for rules about one folder or file type; --kind learning for how the project works. "
             "Do not record passing ideas%s or one-off task details. Then tell the person in one line what you kept and where."
             % (", ".join(kinds), " (\"maybe\", \"someday\")" if hedged else ""))

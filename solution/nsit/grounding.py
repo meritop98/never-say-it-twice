@@ -24,7 +24,7 @@ import re
 import shlex
 import time
 
-from . import failures, redact, store
+from . import conditions, failures, redact, store
 
 STOP = set("""the a an and or but if then than that this these those to of in on at by for with from into onto
 about as is are was were be been being it its it's we our us you your i me my they them their he she his her
@@ -40,7 +40,7 @@ PASSING = re.compile(r"(?i)\b(?:maybe|perhaps|someday|some day|one day|might|cou
                      r"what if|not sure|i wonder|eventually|in the future|at some point)\b")
 REJECT = re.compile(r"(?i)\b(?:rejected|decided against|ruled out|not going with|won'?t (?:use|go with)|dropped the "
                     r"idea|vetoed|turned down|gave up on|abandoned)\b")
-NEG = (r"not|never|don'?t|do not|doesn'?t|no|no longer|instead of|rather than|over|avoid|stop|without|against|nor")
+NEG = (r"nobody|no one|nothing|not|never|don'?t|do not|doesn'?t|no|no longer|instead of|rather than|over|avoid|stop|without|against|nor")
 COMPARATIVE = ("over", "instead of", "rather than")
 NEG_END = r"because|since|so|until|till|unless|when|but"
 TIME = re.compile(r"(?i)\b(?:today|tonight|tomorrow|for now|this week|this sprint|temporar(?:y|ily)|for the moment|"
@@ -252,6 +252,21 @@ def record_prompt(root, session_id, prompt):
                 said.add(st)
                 pos.add(st)
                 rst.add(st)
+    ids = conditions.event_ids(clean)
+    ucj = []  # each part of an end condition ("until X is merged and deployed"): none may be dropped
+    for m in re.finditer(r"(?i)\b(?:until|till)\b([^.;!?]*)", clean):
+        for part in re.split(r"(?i)\s*(?:\band\b|&)\s*", m.group(1)):
+            st = stems(part)
+            if st:
+                ucj.append(_hs(salt, st))
+    confirmed = []
+    try:  # rules that end on an event the person now says has happened ("PR #88 got merged")
+        for e in store.active(store.load(root)):
+            ex = e.get("expires") or {}
+            if ex.get("type") == "event" and conditions.confirms(ex.get("value"), clean):
+                confirmed.append(e["id"])
+    except Exception:
+        confirmed = []
     d = _load(root, session_id)
     if RETRACT.search(clean):  # "scratch that": what came before no longer grounds anything
         for p in d["prompts"]:
@@ -268,6 +283,7 @@ def record_prompt(root, session_id, prompt):
         "change": bool(CHANGE.search(clean)),
         "retire": bool(RETIRE_WORDS.search(clean)), "negates": bool(neg),
         "agree": agree,
+        "ids": _hs(salt, ids), "confirms": confirmed, "ucj": ucj,
         "acts": list(d["acts"][-5:]),  # what had just worked when the person said this
     })
     _save(root, session_id, d)
@@ -393,11 +409,28 @@ def _remember(root, d, salt, a, text):
         said |= set(p["said"])
     if a.who:
         me = _hs(salt, stems(_git_user(root)))
-        for name in re.split(r"\s*(?:,|&|\band\b)\s*", a.who):
-            if name.strip().lower() in ("user", "the user", "me", "the person", "person"):
+        # "Priya (decided Friday)", "Lena - tech lead": a name and a note. The name is checked as a name, the
+        # note like a reason: both must be the person's words.
+        who, notes = a.who, []
+        for m in re.finditer(r"\(([^()]*)\)|\[([^\[\]]*)\]", who):
+            notes.append(m.group(1) or m.group(2) or "")
+        who = re.sub(r"\([^()]*\)|\[[^\[\]]*\]", " ", who)
+        names = []
+        for part in re.split(r"\s*(?:,|;|&|\band\b)\s*", who):
+            bits = re.split(r"\s+[-\u2013\u2014]\s+|:\s+", part, maxsplit=1)
+            name, note = bits[0], (bits[1] if len(bits) > 1 else "")
+            names.append(name)
+            if note:
+                notes.append(note)
+        for name in names:
+            if name.strip().lower() in ("user", "the user", "me", "the person", "person", ""):
                 continue
-            if name.strip() and not _covered(salt, name, said | set(me), 1.0):
+            if not _covered(salt, name, said | set(me), 1.0):
                 return False, "the person didn't name %s" % name.strip()
+        for note in notes:
+            nh, nn = _hits(salt, WHY_FRAME.sub(" ", note), said)
+            if nn and nh * 2 < nn:
+                return False, "the note in --who isn't the person's"
     fix = None
     if a.verified_by:
         k = _h(salt, "fix:" + failures.essence(a.verified_by))
@@ -450,6 +483,19 @@ def _remember(root, d, salt, a, text):
         kind, _, val = a.until.partition(":")
         if kind in ("branch-merged", "path-missing", "path-exists") and not _covered(salt, val, have, 1.0):
             return False, "the person didn't name %s" % val
+        if not re.match(r"(?i)^(?:today|tomorrow|end of today|session|this session|\d{4}-\d{2}-\d{2}|"
+                        r"(?:branch[-_ ]merged|merged|date|path[-_ ]missing|path[-_ ]exists)\s*[:=])", a.until.strip()):
+            event = re.sub(r"(?i)^event\s*[:=]\s*", "", a.until.strip())
+            said_ids = set().union(*[set(q.get("ids", [])) for q in d["prompts"]])
+            if not set(_hs(salt, conditions.event_ids(event))) <= said_ids:
+                return False, "the person didn't name that event"
+            ev = {s for s in stems(event)} - {_stem(w) for w in ("merged", "closed", "landed", "done", "lands", "ships")}
+            if ev and _hits(salt, " ".join(ev), said)[0] * 2 < len(ev):
+                return False, "the event isn't the person's"
+            evh = set(_hs(salt, stems(event)))
+            for part in p.get("ucj", []):
+                if part and not (set(part) & evh):
+                    return False, "part of the person's end condition was dropped"
     types = set().union(*[set(q.get("types", [])) for q in d["prompts"]]) if d["prompts"] else set()
     kept_scope = _old_paths(root, a.supersedes) if a.supersedes else set()
     for g in (a.paths or "").split(","):
@@ -498,6 +544,8 @@ def decide(root, session_id, cmd):
         for p in d["prompts"][-3:]:
             if p["retire"] and e and _hits(salt, e["text"], set(p["said"]))[0] >= 1:
                 return True, "the person asked to drop this rule"
+            if e and e["id"] in p.get("confirms", []):
+                return True, "the person said the event this rule waits for has happened"
         return False, "the person didn't ask to retire this rule"
     text = " ".join(a.rest)
     if a.cmd != "remember" or not text:

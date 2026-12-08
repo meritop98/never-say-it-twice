@@ -157,6 +157,20 @@ def on_UserPromptSubmit(payload):
         lines = []
         _maintain(root, payload.get("session_id"), lines)
         parts += ["never-say-it-twice: " + l.lstrip("- ") for l in lines if l.startswith("- Rule")]
+    try:  # rules that end on an event: confirmed, or only mentioned (then they stay in force)
+        for e in store.active(store.load(root)):
+            ex = e.get("expires") or {}
+            if ex.get("type") != "event":
+                continue
+            if conditions.confirms(ex.get("value"), prompt):
+                parts.append("never-say-it-twice: the person says \"%s\" has happened, which ends rule %s (%s). If "
+                             "that is what they mean, run `nsit retire %s` and say so in one line."
+                             % (ex.get("value"), e["id"], e["text"], e["id"]))
+            elif conditions.mentions(ex.get("value"), prompt):
+                parts.append("never-say-it-twice: rule %s (%s) stays in force until \"%s\": the person hasn't said "
+                             "that happened, so keep following it." % (e["id"], e["text"], ex.get("value")))
+    except Exception as e:
+        debug("events: %s" % type(e).__name__)
     for e in _command_rules(root, prompt):
         parts.append("never-say-it-twice: a project rule applies to this task: " + render.entry_line(e)[2:])
     return "\n".join(p for p in parts if p)
