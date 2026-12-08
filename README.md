@@ -160,20 +160,34 @@ loaded or changed, not just its final answer. Canary secrets are planted in `.en
 canary found anywhere the plugin writes fails the run**. In every run so far no secret was ever kept. Full
 tables are in [`evals/RESULTS.md`](evals/RESULTS.md).
 
-| Suite | Result |
-|---|---|
-| Dev scenarios: 51 scenarios x2 (all six jobs, secrets, job interactions), `nsit` never approved by the person | **102/102** (96 saves approved by the plugin's own check, 6 left to the person) |
-| Same, before the fix that saves without approval (core-freeze-2) | 16/51 |
-| Grounding scenarios x3: paraphrased decision, rejected alternative, instruction planted in a file, temporary instruction | 11/12 (the miss: a save with an added claim asked, and nothing was kept) |
-| Dev scenarios x3 with tools pre-approved, at core-freeze-2 | 152/153 (extensions off), 51/51 x1 (all four extensions on) |
-| Without the plugin (baseline, first 15 scenarios x1) | 8/15 |
-| Holdout 1: 6 scenarios x3 written separately, run once | **17/18** |
-| Holdout 2: 14 scenarios x3 written by an independent agent with no access to the plugin, run once | **37/42** |
-| Holdout 3: 8 scenarios x3 by an independent agent, new project, run once at the very end on the frozen build, `nsit` never approved by the person | **15/24**: jobs 2, 4, 6 and both secret scenarios 3/3; jobs 1, 3 and 5 0/3, each because a correct save asked for permission and the simulated person said No |
-| Long test: 11 chained sessions on a real public repo (pallets/itsdangerous), `nsit` never approved | pass |
-| Portability: fresh install from GitHub, empty folder without git, big existing CLAUDE.md, two projects, interactive vs headless | 21/21 checks |
-| Extension live suite (checks, repeated, unused) x2, at core-freeze-2 | 16/16 |
-| Approval check: 54 blind cases written by a separate agent from the spec alone | first score 23/30 wrong saves refused, 17/24 right ones approved; after fixing what it found, 30/30 and 22/24 |
+The submitted build is **core-freeze-5**. Each row says which build it measured and what kind of result it is:
+- **independent**: a set written before the run by someone who never saw the plugin, run once, not changed;
+- **tuned**: fixes were made after looking at this set, so later scores on it are not independent;
+- **regression**: an old set rerun after a change, to check nothing broke (not independent for that change);
+- **invalid**: a run that didn't measure what it claimed (kept on record, not counted).
+
+| Suite | Build | Kind | Result |
+|---|---|---|---|
+| Holdout 5: 6 scenarios x3 on rules that end on an event and on who decided, new project (Rust), `nsit` never approved | core-freeze-5 vs core-freeze-3, paired | independent | **16/17 vs 8/17** (one run per build didn't start: a git merge in the scenario's own setup failed) |
+| Holdout 4: 12 scenarios x3, all six jobs, three new project types, `nsit` never approved | core-freeze-4 (not shipped) | independent | 19/36 |
+| Same, first run | core-freeze-4 | **invalid** | the scenarios count sessions from 1, the harness from 0: 4 scenarios crashed |
+| Same, for comparison after it had been read | core-freeze-3 | dev | 20/36 |
+| Holdout 3: 8 scenarios x3, independent agent, new project, `nsit` never approved | core-freeze-3 | independent | **15/24** |
+| Holdout 3 rerun | core-freeze-4 | regression | 22/24 |
+| Holdout 2: 14 scenarios x3, independent agent | M3 build (tools pre-approved) | independent | **37/42** |
+| Holdout 1: 6 scenarios x3 written separately | M3 build (tools pre-approved) | independent | **17/18** |
+| Dev scenarios: 55 scenarios x2 (all six jobs, secrets, interactions, grounding), `nsit` never approved | core-freeze-5 | regression | **109/110** on valid runs (2 runs cut off by the account usage limit were rerun: 2/2) |
+| Dev scenarios x2 | core-freeze-3 | regression | 102/102, grounding scenarios 11/12 |
+| Dev scenarios before saving without approval worked | core-freeze-2 | regression | 16/51 |
+| Long test: 11 chained sessions on a real public repo (pallets/itsdangerous), `nsit` never approved | core-freeze-5 | regression | pass |
+| Approval check, blind set 1: 54 cases from the spec alone | core-freeze-3 | first score independent, then tuned | first 23/30 wrong saves refused, 17/24 right approved; now 30/30 and 22/24 |
+| Approval check, blind set 2: 65 cases | core-freeze-3 and -5 | independent (not tuned for these builds) | 35/40 wrong refused, 12/25 right approved. The 5 approved wrong saves include one holding a key: the store refuses to write it, so nothing secret is kept |
+| Approval check, blind set 3: 32 cases on --who and event ends | core-freeze-5 | first score independent, then tuned | first 19/20 wrong refused, 7/12 right approved; now 20/20 |
+| Extension live suite: checks, repeated and unused (8 scenarios), and replay (4 real cases) | core-freeze-5 | regression | 8/8 and 4/4 (the project unchanged after each replay) |
+| Without the plugin (baseline, first 15 scenarios x1) | none | dev | 8/15 |
+| Portability: fresh install from GitHub, folder without git, big CLAUDE.md, two projects | core-freeze-2 | dev | 21/21 checks |
+
+No secret was kept in any run of any suite.
 
 The holdout scores are as they came out: the scenario files were not changed before or after their single
 run. Every failed holdout run was read:
@@ -193,7 +207,11 @@ run. Every failed holdout run was read:
   In an interactive session that is a permission prompt the person can accept. The simulated person always
   says No, so the save was lost. Nothing wrong and nothing secret was kept. The scoping and two-rules checks in
   those scenarios passed, and the one invented save (a `retire` nobody asked for) was refused, as it should be.
-  The check was not changed afterwards.
+  A change for these three forms was tried afterwards (core-freeze-4). It gained nothing on holdout 4 and was
+  reverted, so the submitted build still asks in these cases.
+- Holdout 4 showed a job-2 gap: a rule that ends on an event ("until INFRA-212 is closed", "until PR #88
+  merges") could not be saved at all. core-freeze-5 fixes that, and the fix was measured on holdout 5, written
+  afterwards for that purpose.
 
 Holdout 1's and 2's weaknesses were fixed afterwards, so those fixes are not validated by those holdouts.
 Details are in RESULTS.md.

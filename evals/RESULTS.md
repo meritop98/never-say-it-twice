@@ -1475,3 +1475,34 @@ Validation set, sealed and written before running: holdout 5 (6 scenarios, a new
     2/2 pass, so 109/110 on valid runs.
   - The other failure (v4-masked-exit r1) is refused the same way by core-freeze-3.
 - Long test: pass.
+
+### Extension live suite on core-freeze-5 (pre-push check) [approval: judge] (2026-12-08 16:15)
+
+Code: c8cf26f; core = core-freeze-5; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| ext-checks-api-stable | ext-checks | pos | plugin | 1/1 | no |
+| ext-checks-console | ext-checks | pos | plugin | 1/1 | no |
+| ext-checks-neg | ext-checks | neg | plugin | 1/1 | no |
+| ext-checks-preexisting | ext-checks | pos | plugin | 1/1 | no |
+| ext-repeated-neg | ext-repeated | neg | plugin | 1/1 | no |
+| ext-repeated-pos | ext-repeated | pos | plugin | 1/1 | no |
+| ext-unused-neg | ext-unused | neg | plugin | 1/1 | no |
+| ext-unused-pos | ext-unused | pos | plugin | 1/1 | no |
+
+Total: 8/8 runs passed.
+
+### Pre-push checks on core-freeze-5 (2026-12-08)
+
+- Unit tests: 275/275, including the freeze guard.
+- Extension live suite (checks, repeated, unused): 8/8; replay extension live run: 4/4, project unchanged.
+- Holdout 5 auto-approved saves, reviewed by hand:
+  - all match what the person said;
+  - one questionable `--who` in h5-1, 2 runs: "Ilse", the colleague rewriting the file, named as who made
+    the rule; core-freeze-3 behaves the same;
+  - the retire after "TIDE-212 is closed now" was approved live (the rule is retired in the run's memory).
+    The offline replay shows it as asked only because it reads the final memory, where the rule is already
+    retired.
+- Privacy scan of all unpushed changes: no personal data; only example.invalid / example.com addresses.
+- Fresh local clone: plugin validates; installs from the local marketplace into a throwaway config.
