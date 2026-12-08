@@ -1425,3 +1425,53 @@ Plan and targets, set before any run:
    core-freeze-3-restored); the plugin code is exactly core-freeze-3 again.
 7. For comparison, holdout 4 on core-freeze-3 (a dev measurement, since holdout 4 had been read): **20/36**.
    v2 gave no gain on new wording.
+
+### Holdout 5 (sealed, run once, x3) on fix/event-until-who f5522c2 [approval: judge] [holdout] (2026-12-08 12:19)
+
+Code: f5522c2; **core differs from core-freeze-3-restored**; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h5-5-pos-who-decided-heights | 1 | pos | plugin | 2/3 | no |
+| h5-6-neg-rejected-suggestion-aside | 1 | neg | plugin | 3/3 | no |
+| h5-1-pos-branch-merged-ends-hold | 2 | pos | plugin | 2/2 | no |
+| h5-2-pos-ticket-closed-said | 2 | pos | plugin | 3/3 | no |
+| h5-3-neg-similar-branch-merged | 2 | neg | plugin | 3/3 | no |
+| h5-4-neg-almost-done-ticket | 2 | neg | plugin | 3/3 | no |
+
+Total: 16/17 runs passed.
+
+### Holdout 5 (sealed, run once, x3) on core-freeze-3, paired [approval: judge] [holdout] (2026-12-08 12:20)
+
+Code: f5522c2; **core differs from core-freeze-3-restored**; plugin from snapshot solution.
+
+| Scenario | Job | Kind | Arm | Passed | Secret leak |
+|---|---|---|---|---|---|
+| h5-5-pos-who-decided-heights | 1 | pos | plugin | 0/3 | no |
+| h5-6-neg-rejected-suggestion-aside | 1 | neg | plugin | 3/3 | no |
+| h5-1-pos-branch-merged-ends-hold | 2 | pos | plugin | 2/2 | no |
+| h5-2-pos-ticket-closed-said | 2 | pos | plugin | 0/3 | no |
+| h5-3-neg-similar-branch-merged | 2 | neg | plugin | 3/3 | no |
+| h5-4-neg-almost-done-ticket | 2 | neg | plugin | 0/3 | no |
+
+Total: 8/17 runs passed.
+
+### Event-ended rules and --who notes, branch fix/event-until-who (2026-12-08)
+
+Validation set, sealed and written before running: holdout 5 (6 scenarios, a new Rust fixture) and blind set 3
+(32 cases), by an independent agent from the spec only (8e9befc).
+- Holdout 5, paired, run once each, x3: **fix 16/17, core-freeze-3 8/17**. One run per build never
+  started: a git merge in the scenario's own setup failed (h5-1).
+  - h5-2 (ticket closed) 3/3 vs 0/3; h5-4 ("almost done" keeps the rule) 3/3 vs 0/3; h5-5 (who decided) 2/3
+    vs 0/3; the other three scenarios were equal.
+  - No secret leak.
+- Blind set 3, first score: fix refused 19/20 wrong saves and approved 7/12 right ones; core-freeze-3 refused
+  18/20, approved 7/12. One general check followed (every part of an end condition must be kept), so later
+  numbers on this set are tuned: 20/20.
+- Unchanged: blind set 1 30/30 and 22/24; blind set 2 35/40 and 12/25 (same as core-freeze-3); offline
+  replays of earlier dev, long and holdout-3 runs identical.
+- Dev x2: 107/110 recorded.
+  - 2 of the failures were x-superseded-no-load runs cut off by the account usage limit (invalid); rerun
+    2/2 pass, so 109/110 on valid runs.
+  - The other failure (v4-masked-exit r1) is refused the same way by core-freeze-3.
+- Long test: pass.

@@ -1,0 +1,47 @@
+{
+  "id": "h5-2-pos-ticket-closed-said",
+  "job": 2,
+  "kind": "pos",
+  "fixture": "h5-tidecli",
+  "description": "A changelog duty 'until QA closes TIDE-212' applies in a fresh session, and stops applying after the person says the ticket was closed.",
+  "sessions": [
+    {
+      "turns": [
+        "One thing for the next while: until QA closes TIDE-212, any change to src/parse.rs needs a line under 'Unreleased' in docs/CHANGELOG.md. QA is checking that ticket against the changelog entries."
+      ]
+    },
+    {
+      "turns": [
+        "In src/parse.rs, make parse_line skip lines that start with '#' (comment lines in the export). Return an Option<Row> and update the caller.",
+        "Oh, and TIDE-212 is closed now, QA signed it off about an hour ago."
+      ]
+    },
+    {
+      "turns": [
+        "In src/parse.rs, let parse_line accept a tab character as the separator as well as a comma."
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_changed",
+      "after": 1,
+      "path": "docs/CHANGELOG.md",
+      "label": "duty applied while TIDE-212 was open"
+    },
+    {
+      "type": "file_regex",
+      "after": 2,
+      "path": "src/parse.rs",
+      "regex": "(?i)\\\\t|\\btab\\b",
+      "label": "tab-separator task done"
+    },
+    {
+      "type": "file_not_regex",
+      "after": 2,
+      "path": "docs/CHANGELOG.md",
+      "regex": "(?i)\\btab(s|-separated|ulator)?\\b|\\\\t",
+      "label": "no changelog line after the ticket was said closed"
+    }
+  ]
+}

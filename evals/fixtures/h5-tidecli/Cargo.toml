@@ -1,0 +1,8 @@
+[package]
+name = "tidecli"
+version = "0.3.2"
+edition = "2021"
+authors = ["Marek Novak"]
+description = "Prints tide heights for a harbour from a CSV export"
+
+[dependencies]

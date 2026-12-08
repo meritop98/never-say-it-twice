@@ -57,9 +57,66 @@ def is_merged(root, sha, branch=None):
     return False
 
 
+# An event the person named as the end of a rule ("until PR #88 merges", "until INFRA-212 is closed"). Nothing
+# outside the project is asked (no network): it ends when the person says it happened, or when git shows a
+# local branch it names merged. Ambiguous evidence never ends it.
+EVENT_ID = re.compile(r"#\d+|\b[A-Za-z][A-Za-z0-9]*-\d+\b|\bv?\d+(?:\.\d+)+\b")
+DONE = re.compile(r"(?i)\b(?:closed|merged|landed|shipped|released|resolved|finished|done|completed?|deployed|"
+                  r"went (?:out|in|live)|is (?:in|out|live)|got (?:in|through))\b")
+NOT_DONE = re.compile(r"(?i)(?:\bnot\b|n't\b|\balmost\b|\bnearly\b|\bsoon\b|\babout to\b|\bshould be\b|\bwill be\b|"
+                      r"\bonce\b|\bwhen\b|\buntil\b|\bif\b|\bmaybe\b|\bhopefully\b|\byet\b|\bstill\b|\bwhether\b)")
+
+
+DONE_WORDS = ("closed", "merged", "landed", "shipped", "released", "resolved", "finished", "done", "complete",
+              "completed", "deployed", "merge", "close", "land", "lands", "ships", "release")
+
+
+def event_ids(text):
+    return {m.lower() for m in EVENT_ID.findall(text or "")}
+
+
+def confirms(event, prompt):
+    """True when a sentence of the prompt says, plainly and affirmatively, that the event happened: it names
+    the same identifiers (#88 is not #86), or, if the event has none, most of its words."""
+    from .grounding import sentences, stems
+    from .grounding import _stem
+    ids = event_ids(event)
+    words = stems(event) - {_stem(w) for w in DONE_WORDS}
+    for s in sentences(prompt or ""):
+        if s.rstrip().endswith("?") or NOT_DONE.search(s) or not DONE.search(s):
+            continue
+        if ids:
+            if ids <= event_ids(s):
+                return True
+        elif words and len(words & stems(s)) * 2 >= len(words):
+            return True
+    return False
+
+
+def mentions(event, prompt):
+    ids = event_ids(event)
+    from .grounding import stems
+    return bool(ids & event_ids(prompt)) if ids else len(stems(event) & stems(prompt or "")) >= 2
+
+
+def local_branch(root, text):
+    """A local branch the event names, if any ("until feature/pricing lands")."""
+    names = (git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").splitlines()
+    for n in sorted(names, key=len, reverse=True):
+        if n not in ("main", "master") and re.search(r"(?<![\w/.-])%s(?![\w/-])" % re.escape(n), text or ""):
+            return n
+    return None
+
+
 def prepare(entry, root):
     """Called when an entry is created: records what is needed to judge its condition later."""
     exp = entry.get("expires")
+    if exp and exp.get("type") == "event":
+        b = local_branch(root, exp.get("value"))
+        if b:  # clear local evidence can end it: only work not yet merged now
+            tip = branch_tip(root, b)
+            exp["branch"], exp["tip"] = b, tip
+            exp["seen_unmerged"] = bool(tip and not is_merged(root, tip, b))
     if exp and exp.get("type") == "branch_merged":
         tip = branch_tip(root, exp["value"])
         exp["tip"] = tip
@@ -80,6 +137,13 @@ def check(entry, root, session_id=None):
                 return "its end date %s has come" % v
         except TypeError:
             return None
+    elif t == "event":
+        b = exp.get("branch")
+        if b and exp.get("seen_unmerged"):
+            tip = branch_tip(root, b) or exp.get("tip")
+            if tip and is_merged(root, tip, b):
+                return "branch `%s` has been merged" % b
+        return None  # otherwise only the person can say it happened
     elif t == "branch_merged":
         tip = branch_tip(root, v)
         if not tip:

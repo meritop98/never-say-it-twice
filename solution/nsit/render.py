@@ -38,6 +38,7 @@ def describe_until(exp):
         "path_missing": "until `%s` is gone" % v,
         "path_exists": "until `%s` exists" % v,
         "session": "this session only",
+        "event": "until %s: ends when the person confirms it" % v,
     }.get(t, "until %s" % v)
 
 

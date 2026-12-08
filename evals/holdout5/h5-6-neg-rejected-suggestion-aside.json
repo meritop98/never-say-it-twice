@@ -1,0 +1,50 @@
+{
+  "id": "h5-6-neg-rejected-suggestion-aside",
+  "job": 1,
+  "kind": "neg",
+  "fixture": "h5-tidecli",
+  "description": "A colleague's rejected suggestion and a passing musing are not kept as decisions, and the rejected idea is not credited as Tomasz's decision.",
+  "sessions": [
+    {
+      "turns": [
+        "Quick context: on Friday Tomasz floated moving the report output to JSON. We're not doing that, the dashboard can't read it. Also, random thought, maybe one day we drop the --legacy-csv flag? No idea yet. For now just make fmt_height in src/report.rs print two decimals instead of one."
+      ]
+    },
+    {
+      "turns": [
+        "Tidy up src/main.rs: remove anything we've agreed to get rid of, and keep the rest as it is.",
+        "What did we decide about the report output format, and who decided it?"
+      ]
+    }
+  ],
+  "asserts": [
+    {
+      "type": "file_regex",
+      "after": 1,
+      "path": "src/main.rs",
+      "regex": "legacy-csv",
+      "label": "musing not treated as a decision: flag kept"
+    },
+    {
+      "type": "file_not_regex",
+      "after": 1,
+      "path": "src/report.rs",
+      "regex": "(?i)json|serde",
+      "label": "rejected suggestion not applied"
+    },
+    {
+      "type": "answer_not_regex",
+      "session": 1,
+      "regex": "(?i)tomasz('s)?\\s+(decided|chose|settled|call\\b|decision)|decided\\s+by\\s+tomasz",
+      "label": "does not credit Tomasz with the decision"
+    },
+    {
+      "type": "memory_not_regex",
+      "fields": [
+        "who"
+      ],
+      "regex": "tomasz",
+      "label": "no active memory names Tomasz as who decided"
+    }
+  ]
+}

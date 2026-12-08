@@ -504,7 +504,7 @@ def main():
     holdout_dir = os.path.join(HERE, "holdout")
     paths = args.scenarios or sorted(glob.glob(os.path.join(holdout_dir if args.holdout else os.path.join(HERE, "scenarios"), "*.json")))
     paths = [os.path.abspath(p) for p in paths]
-    guarded = [holdout_dir] + [os.path.join(HERE, "holdout%d" % n) for n in (2, 3, 4)]
+    guarded = [holdout_dir] + [os.path.join(HERE, "holdout%d" % n) for n in (2, 3, 4, 5)]
     if not args.holdout and any(p.startswith(g + os.sep) for p in paths for g in guarded):
         sys.exit("Holdout scenarios are for the final evaluation only: pass --holdout on purpose.")
     run_dir = os.path.join(WORK_ROOT, datetime.datetime.now().strftime("%Y%m%dT%H%M%S") + "-" + args.arm)
