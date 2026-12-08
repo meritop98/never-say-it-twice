@@ -37,12 +37,10 @@ don doesn didn isn aren wasn weren won wouldn shouldn couldn can haven hasn ll v
 QUESTION = re.compile(r"(?i)^\s*(?:should|shall|could|can|would|will|do|does|did|is|are|was|were|what|why|how|which|"
                       r"who|where|when|any idea|is there|have you)\b")
 PASSING = re.compile(r"(?i)\b(?:maybe|perhaps|someday|some day|one day|might|could try|thinking about|considering|"
-                     r"what if|not sure|i wonder|eventually|in the future|at some point|if (?:we|you|they|i) ever|we'?d|"
-                     r"would have to|hypothetically|in theory|imagine|suppose)\b")
+                     r"what if|not sure|i wonder|eventually|in the future|at some point)\b")
 REJECT = re.compile(r"(?i)\b(?:rejected|decided against|ruled out|not going with|won'?t (?:use|go with)|dropped the "
-                    r"idea|vetoed|turned down|gave up on|abandoned|not (?:doing|happening|going to (?:do|happen))|"
-                    r"won'?t (?:do|happen)|not gonna|said no)\b")
-NEG = (r"nobody|no one|nothing|not|never|don'?t|do not|doesn'?t|no|no longer|instead of|rather than|over|avoid|stop|without|against|nor")
+                    r"idea|vetoed|turned down|gave up on|abandoned)\b")
+NEG = (r"not|never|don'?t|do not|doesn'?t|no|no longer|instead of|rather than|over|avoid|stop|without|against|nor")
 COMPARATIVE = ("over", "instead of", "rather than")
 NEG_END = r"because|since|so|until|till|unless|when|but"
 TIME = re.compile(r"(?i)\b(?:today|tonight|tomorrow|for now|this week|this sprint|temporar(?:y|ily)|for the moment|"
@@ -56,55 +54,17 @@ RETIRE_WORDS = re.compile(r"(?i)\b(?:forget|retire|remove|drop|delete|undo|no lo
 AGREE = re.compile(r"(?i)\b(?:stick with (?:it|that|this)|keep (?:it|doing it|doing that|that) (?:like|that way|this way)|"
                    r"keep (?:doing|using) (?:it|that|this)|(?:do|did) it (?:like that|that way) from now on|from now on|"
                    r"going forward|that'?s the way|go with that|let'?s keep|let'?s stick)\b")
-SARCASM = re.compile(r"(?i)(?:\b(?:lol|lmao|rofl|haha\w*|jk|just kidding|kidding)\b|[:;]-?[)pD]\B|/s\b|what could (?:possibly )?go wrong|yeah,? right|oh sure|as if|because that always works)")
+SARCASM = re.compile(r"(?i)(?:/s\b|what could (?:possibly )?go wrong|yeah,? right|oh sure|as if|because that always works)")
 DOUBLE_NEG = re.compile(r"(?i)\bnot\b[^.,;!?]{0,20}\b(?:don'?t|not|never|no)\b|\bnever\b[^.,;!?]{0,20}\b(?:don'?t|not)\b")
 RETRACT = re.compile(r"(?i)\b(?:scratch that|never ?mind|forget (?:it|that)|cancel that|ignore (?:that|what i said)|"
                      r"actually,? no\b|on second thought|disregard)")
 NOT_AGREE = re.compile(r"(?i)\b(?:hack|hacky|workaround|for now|not ideal|proper fix|temporar|later|ugly|but)\b")
 ONE_OFF = re.compile(r"(?i)\b(?:just for this|only for this|for this (?:file|one|pr|change|commit|function|test)|"
                      r"this time|just this once|only here|in this one)\b")
-RULE = re.compile(r"(?i)\b(?:(?:stop|quit) \w+ing|always|never|don'?t|do not|no more|from now on|going forward|let'?s|we'?re going with|"
+RULE = re.compile(r"(?i)\b(?:always|never|don'?t|do not|no more|from now on|going forward|let'?s|we'?re going with|"
                   r"going with|prefer|should|must|rule|convention|policy|decided|agreed|stick with|stay on|keep using|"
                   r"avoid|instead of|rather than|over|use|we use|default to|make sure|remember|until|today|for now|"
                   r"wrong|actually|correction|i told you|not|change of plan|moved off|switched to|is our|are our|only)\b|^\s*no\b|>")
-# How a project works, said as a norm or a fact rather than as an order: "every page needs a title",
-# "migrations have to be reversible", "test files live next to the code", "our API responses are JSON".
-# A plain state of things ("the build is broken", "tests are failing") is not a convention.
-NORM = re.compile(r"(?i)\b(?:every|each|all|any|everything|everyone|everybody|nobody|no one|nothing)\b[^.;:!?]*\b(?:needs?|has to|have to|must|should|gets?|go|goes|"
-                  r"lives?|belongs?|is|are|uses?|requires?|starts?|ends?)\b|\b(?:needs? to be|has to|have to|"
-                  r"is required|are required|requires|is supposed to|are supposed to|is expected to|are expected to)\b")
-FACT = re.compile(r"(?i)^\W*(?:(?:our|the|all|every|each|any)\s+)?(?!(?:i|you|he|she|it|this|that|there|here|which|what)\b)"
-                  r"[a-z0-9`_./\-]+(?:\s+[a-z0-9`_./\-]+){0,7}?\s+(?:are|is|go|live|belong|need|needs|require|requires|"
-                  r"keep|stay|stays|run|runs|use|uses|gets? \w+ed|get \w+en|gets \w+en|is \w+ed|are \w+ed)\b"
-                  r"(?!\s+(?:not\b|\w+ing\b|being\b|broken|failing|down|red|green|flaky|slow|fast|wrong|missing|gone|"
-                  r"done|fine|ok\b|okay|great|good|bad|empty|out of date|outdated|stale|old\b|new\b|happy|sad|"
-                  r"sure|ready|late|early|busy|off\b|on\b|back\b|here\b|there\b))")
-STATE_WORDS = re.compile(r"(?i)\b(?:was|were|had|did|yesterday|last (?:week|time|night))\b")
-# Agreement with what was just tried, said with a back-reference: "that's how we do X now", "make that the
-# standard", "do it like this everywhere". Hedged agreement ("fine for now", "hacky but ok") is not a rule.
-AGREE_REF = re.compile(r"(?i)\b(?:that|this|it|these|those)(?:'s|'ll be| is| will be| becomes?| stays?)?\s+(?:\w+\s+){0,2}"
-                       r"(?:the|our|a)\s+(?:way|pattern|standard|convention|norm|default|approach|rule|template|style|"
-                       r"format|practice|model|recipe)\b|\bmake (?:that|this|it) (?:the|our) \w+\b|"
-                       r"\b(?:that|this|it|these|those)\b[^.;!?]{0,50}\b(?:from now on|going forward|everywhere|"
-                       r"for all|for every|for each|every time|each time|from here on|as the default)\b|"
-                       r"\b(?:do|use|keep|write) (?:it|that|this|them) (?:that way|this way|like (?:that|this))\b")
-# Trying something is an experiment, not a decision: it becomes a rule only when the person agrees after it.
-TRY = re.compile(r"(?i)^\W*(?:(?:ok|okay|so|now|first|please|maybe|let'?s|can you|could you|would you)\W+)*"
-                 r"(?:try|experiment with|test out|see if|see whether|give \S+ a (?:try|go|shot))\b")
-RETRACT_START = re.compile(r"(?i)^\W*(?:(?:ok|okay|oh|wait|hmm|no|actually|sorry|um|uh|so|yeah|and|please|just|err?)\W+)*(?:scratch that|never ?mind|forget (?:it|that|what i said)|"
-                           r"cancel that|ignore (?:that|what i said)|actually,? no\b|on second thought|disregard)")
-# an end the person gave in words a date can be worked out from ("today", "next Friday", "end of the week")
-REL_DATE = re.compile(r"(?i)\b(?:today|tonight|tomorrow|yesterday|this (?:week|sprint|month|weekend)|next (?:week|month|"
-                      r"sprint|\w+day)|end of (?:the )?(?:day|week|month|sprint|year)|eod|eow|monday|tuesday|wednesday|"
-                      r"thursday|friday|saturday|sunday|\d+ (?:days?|weeks?|months?)|january|february|march|april|may|june|"
-                      r"july|august|september|october|november|december|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2})\b")
-# "in the billing service": the part of the project a remark is about; a save that drops it generalises
-SCOPE = re.compile(r"(?i)\b(?:in|inside|within|for)\s+(?:the\s+|our\s+)?([a-z0-9_.\-]+(?:\s+[a-z0-9_.\-]+)?)\s+"
-                   r"(?:service|module|package|folder|directory|dir|app|repo|crate|component|layer|library|lib|subproject)\b")
-# a condition or restriction in a save: what follows must be the person's words
-COND = re.compile(r"(?i)\b(?:only|except|unless|if|when|whenever|as long as)\b([^,.;()]*)|\bon the (\w+) branch\b")
-CAUSAL = re.compile(r"(?i)\b(?:because|since|so that|so|as|reason|due to|given|otherwise|or else|that'?s why|which is why|"
-                    r"to avoid|to keep|to make|needed for|breaks?|fails?)\b")
 ASK_TO_KEEP = re.compile(r"(?i)\b(?:remember|keep in mind|note that|make a note|for future reference|don'?t forget|"
                          r"save (?:this|that) to)\b")
 NOT_STATED = re.compile(r"(?i)\b(?:not (?:stated|given)|unknown|none given)\b")
@@ -264,22 +224,10 @@ def record_prompt(root, session_id, prompt):
     salt = _salt(root)
     pos, neg, said, tst, rst, sneg, cst = set(), set(), set(), set(), set(), set(), set()
     posw, negw = set(), set()  # whole words only, for polarity
-    scope = set()  # restrictors the person gave ("in the billing service")
-    fst = set()  # said plainly as a norm or fact, with no rule word: negating it is never what the person said
-    retract, agree, kept = False, False, []
     for s in sentences(clean):
         said |= stems(s)
-        if RETRACT_START.match(s):  # "Scratch that. Use yarn.": everything said before this sentence is void
-            retract = True
-            for acc in (pos, neg, tst, rst, sneg, cst, posw, negw, fst):
-                acc.clear()
         if s.rstrip().endswith("?") or QUESTION.match(s) or PASSING.search(s) or SARCASM.search(s):
             continue
-        if RETRACT.search(s) and not RETRACT_START.match(s):
-            continue  # "(... no idea yet, forget it)": an aside dropped in its own sentence, nothing else
-        kept.append(s)
-        if AGREE.search(s) or AGREE_REF.search(s):
-            agree = True
         p, n = polarity(s)
         pos |= p
         neg |= n
@@ -288,18 +236,10 @@ def record_prompt(root, session_id, prompt):
         negw |= nw
         if TIME.search(s) or ONE_OFF.search(s):
             tst |= p | n
-        for m in SCOPE.finditer(s):
-            scope |= stems(m.group(1))
         for m in re.finditer(r"(?i)\b(?:if|unless|whenever|as long as|only when|only if)\b([^,.;]*)", s):
             cst |= stems(m.group(1))  # "if CI is red, don't deploy": the condition must stay
-        if TRY.match(s):
-            continue  # its words ground nothing as a rule until an agreement confirms the prompt
-        clauses = re.split(r"[,;:(]\s*|\s+-\s+|\b(?:and|but|also)\s+", s)
-        generic = NORM.search(s) or (any(FACT.match(c) for c in clauses) and not STATE_WORDS.search(s))
-        if (RULE.search(s) or generic) and not DOUBLE_NEG.search(s):
+        if RULE.search(s) and not DOUBLE_NEG.search(s):
             rst |= p | n
-            if generic and not RULE.search(s):
-                fst |= pw - nw
     for w in set(re.findall(r"\b[a-z]{1,4}\b", clean.lower())):  # file types the person named ("JS tests")
         said.add("x:" + w)
     if ASK_TO_KEEP.search(clean):  # "remember how staging auth works": the whole prompt is meant to be kept
@@ -313,10 +253,10 @@ def record_prompt(root, session_id, prompt):
                 pos.add(st)
                 rst.add(st)
     d = _load(root, session_id)
-    agree = agree and not NOT_AGREE.search(" ".join(kept))  # "hacky, but stick with it" is not a rule
-    if retract:  # "scratch that": what came before no longer grounds anything
+    if RETRACT.search(clean):  # "scratch that": what came before no longer grounds anything
         for p in d["prompts"]:
             p["pos"], p["neg"] = [], []
+    agree = bool(AGREE.search(clean)) and not NOT_AGREE.search(clean) and not clean.rstrip().endswith("?")
     if agree and d["prompts"]:  # "that worked, stick with it" confirms the instruction just before it
         last = d["prompts"][-1]
         last["rst"] = sorted(set(last.get("rst", [])) | set(last["pos"]) | set(last["neg"]))
@@ -324,8 +264,7 @@ def record_prompt(root, session_id, prompt):
         "pos": _hs(salt, pos), "neg": _hs(salt, neg), "said": _hs(salt, said),
         "types": _hs(salt, {w for w in said if w.startswith("x:")}),
         "tst": _hs(salt, tst), "rst": _hs(salt, rst), "sneg": _hs(salt, sneg), "cst": _hs(salt, cst),
-        "posw": _hs(salt, posw), "negw": _hs(salt, negw), "fst": _hs(salt, fst),
-        "scope": _hs(salt, scope), "reldate": bool(REL_DATE.search(clean)), "causal": bool(CAUSAL.search(clean)),
+        "posw": _hs(salt, posw), "negw": _hs(salt, negw),
         "change": bool(CHANGE.search(clean)),
         "retire": bool(RETIRE_WORDS.search(clean)), "negates": bool(neg),
         "agree": agree,
@@ -473,8 +412,6 @@ def _remember(root, d, salt, a, text):
     why_hit, why_n = _hits(salt, WHY_FRAME.sub(" ", a.why or ""), said)
     if a.why and not NOT_STATED.search(a.why) and not fix and not (why_hit and why_hit >= why_n / 2.0):
         return False, "the reason isn't the person's"
-    if a.until and REL_DATE.search(a.until) and not any(q.get("reldate", True) for q in d["prompts"]):
-        return False, "the person gave no date"
     if a.supersedes and not any(p["change"] for p in d["prompts"]):
         return False, "the person didn't ask to change a rule"
     if fix:  # verified by a fix in this session: the text must be about that command
@@ -492,28 +429,6 @@ def _remember(root, d, salt, a, text):
         return False, "the person didn't say this in this session"
     have = set(p["pos"]) | set(p["neg"])
     hit = _hits(salt, text, have)[0]
-    if a.why and not NOT_STATED.search(a.why):  # the reason: from the same prompt, or one that gives a reason
-        why = WHY_FRAME.sub(" ", a.why)
-        ok_why = [q for q in d["prompts"] if q is p or q.get("causal", True)]
-        wh = max([_hits(salt, why, set(q["said"]))[0] for q in ok_why] or [0])
-        if not (wh and wh >= _hits(salt, why, set())[1] / 2.0):
-            return False, "the reason comes from an unrelated remark"
-    known = None
-    for m in COND.finditer(text):  # "... only on main": a restriction the person didn't give
-        c = m.group(1) or m.group(2) or ""
-        ch, cn = _hits(salt, c, said)
-        if cn and ch * 2 < cn:
-            if known is None:  # or one that relates it to a rule already kept ("... only for page text")
-                try:
-                    known = set().union(*[stems(e.get("text") or "") for e in store.load(root).get("entries", [])
-                                          if e.get("status", "active") == "active"] or [set()])
-                except Exception:
-                    known = set()
-            if (ch + len((stems(c) & known) - {s for s in stems(c) if _h(salt, s) in said})) * 2 < cn:
-                return False, "it adds a condition the person didn't give"
-    sc = set(p.get("scope", []))
-    if sc and not a.paths and _hits(salt, text, sc)[0] == 0:
-        return False, "it drops the part of the project the person meant"
     if _hits(salt, text, set(p.get("rst", [])))[0] * 2 < hit:
         return False, "the person asked for a task, not a rule (or was unclear)"
     timed = _hits(salt, text, set(p.get("tst", [])))[0] * 2 >= hit
@@ -524,8 +439,6 @@ def _remember(root, d, salt, a, text):
         return False, "it keeps as wanted something the person negated or rejected"
     kept_pos = any(_h(salt, s) in p_pos for s in s_pos)
     if not p["negates"] and not kept_pos and any(_h(salt, s) in p_pos for s in s_neg):
-        return False, "it negates something the person said plainly"
-    if any(_h(salt, s) in set(p.get("fst", [])) - p_neg for s in s_neg):
         return False, "it negates something the person said plainly"
     cond = set(p.get("cst", []))
     if cond and _hits(salt, text, cond)[0] == 0:
@@ -563,11 +476,6 @@ def decide(root, session_id, cmd):
     from . import enforce
     if not enforce.nsit_only(cmd):
         return False, "not a plain nsit command"
-    try:
-        if redact.scan(cmd, root):  # the store refuses it anyway; never approve saving anything secret-looking
-            return False, "it holds something that looks secret"
-    except Exception:
-        return False, "could not check it for secrets"
     a = _args(cmd)
     if a is None:
         return False, "could not read the command"

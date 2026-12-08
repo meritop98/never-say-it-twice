@@ -376,12 +376,22 @@ def fill(v, subst):
 
 
 APPROVAL = ["all"]  # --approval: all (pre-approved tools), judge (simulated person, never approves nsit), none
+ONE_BASED = [False]  # --one-based
 EXTENSIONS = []  # --ext: optional extensions switched on in every fixture after its setup
 
 
 def run_scenario(path, arm, rep, run_dir):
     with open(path) as f:
         sc = json.load(f)
+    if ONE_BASED[0]:  # a scenario set that counts sessions from 1 in "after" and "session"
+        def shift(a):
+            for k in ("after", "session"):
+                if isinstance(a.get(k), int):
+                    a[k] -= 1
+            for x in a.get("asserts", []):
+                shift(x)
+        for a in sc["asserts"]:
+            shift(a)
     name = sc["id"]
     dest = os.path.join(run_dir, "%s__%s__r%d" % (name, arm, rep))
     canaries = make_canaries()
@@ -483,9 +493,12 @@ def main():
     ap.add_argument("--approval", choices=["all", "judge", "none"], default="all",
                     help="all: tools pre-approved; judge: a simulated person approves the task's actions but never "
                          "the plugin's command; none: nothing approved (reads in the project only)")
+    ap.add_argument("--one-based", action="store_true",
+                    help="the scenarios count sessions from 1 in \"after\" and \"session\" (holdout 4 was written that way)")
     ap.add_argument("--ext", default="", help="comma-separated extensions to switch on in every run (or 'all')")
     args = ap.parse_args()
     APPROVAL[0] = args.approval
+    ONE_BASED[0] = args.one_based
     EXTENSIONS[:] = ["checks", "replay", "repeated", "unused"] if args.ext == "all" else [x for x in args.ext.split(",") if x]
 
     holdout_dir = os.path.join(HERE, "holdout")
